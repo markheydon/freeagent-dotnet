@@ -104,7 +104,7 @@ public sealed class TurpinverseQuoteSeeder
             projectsByReference);
         var minimumDocumentDate = await _companyDates.GetMinimumDocumentDateAsync(client, cancellationToken);
         var desired = TurpinverseQuoteMapper.ToFreeAgentEstimate(
-            quote, contactId, projectId, minimumDocumentDate, lineProjectIds);
+            quote, contactId, projectId, minimumDocumentDate);
         var reference = TurpinverseQuoteMapper.BuildReference(quote.QuoteId);
 
         existingEstimates ??= await LoadExistingEstimatesByReferenceAsync(client, cancellationToken);
@@ -170,26 +170,6 @@ public sealed class TurpinverseQuoteSeeder
         }
 
         return estimatesByReference;
-    }
-
-    private static async Task<Dictionary<string, Project>> LoadExistingProjectsByContractReferenceAsync(
-        FreeAgentClient client,
-        CancellationToken cancellationToken)
-    {
-        var projectsByReference = new Dictionary<string, Project>(StringComparer.Ordinal);
-
-        await foreach (var project in client.Projects.ListAutoPagingAsync(cancellationToken: cancellationToken))
-        {
-            if (string.IsNullOrWhiteSpace(project.ContractPoReference)
-                || !project.ContractPoReference.StartsWith(TurpinverseProjectMapper.ContractReferencePrefix, StringComparison.Ordinal))
-            {
-                continue;
-            }
-
-            projectsByReference[project.ContractPoReference] = project;
-        }
-
-        return projectsByReference;
     }
 
     private static async Task<Estimate> ApplyCanonStatusAsync(

@@ -1,5 +1,5 @@
-using System.Net;
 using FreeAgent.Client;
+using FreeAgent.Client.Samples.Shared.Turpinverse;
 
 namespace FreeAgent.Client.ConsoleSample;
 
@@ -12,15 +12,6 @@ internal static class EstimateTransitionPrecondition
     {
         ArgumentNullException.ThrowIfNull(exception);
 
-        if (exception.StatusCode is HttpStatusCode.Forbidden
-            && exception.Message.Contains("estimate", StringComparison.OrdinalIgnoreCase)
-            && exception.Message.Contains("cannot be marked", StringComparison.OrdinalIgnoreCase))
-        {
-            return true;
-        }
-
-        return exception.StatusCode is HttpStatusCode.UnprocessableEntity
-            && exception.Message.Contains("rebill", StringComparison.OrdinalIgnoreCase)
-            && exception.Message.Contains("project", StringComparison.OrdinalIgnoreCase);
+        return TurpinverseEstimateStatusSupport.IsStatusTransitionFailure(exception);
     }
 }

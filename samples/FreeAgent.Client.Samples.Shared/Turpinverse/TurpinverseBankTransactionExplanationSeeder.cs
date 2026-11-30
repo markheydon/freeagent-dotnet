@@ -47,6 +47,8 @@ public sealed class TurpinverseBankTransactionExplanationSeeder
         var created = 0;
         var updated = 0;
         var failures = new List<TurpinverseBankExplanationSeedFailure>();
+        var existingMarkers = await LoadExistingTurpinverseExplanationMarkersAsync(client, bankMap, cancellationToken)
+            .ConfigureAwait(false);
 
         foreach (var canon in _catalog.Items)
         {
@@ -59,7 +61,7 @@ public sealed class TurpinverseBankTransactionExplanationSeeder
                     TurpinverseSalesDateSupport.ParseCanonDate(canon.DatedOn, nameof(canon.DatedOn)),
                     minimumDate);
 
-                if (await ExplanationExistsAsync(client, bankMap, marker, cancellationToken))
+                if (existingMarkers.Contains(marker))
                 {
                     updated++;
                     continue;
@@ -90,6 +92,7 @@ public sealed class TurpinverseBankTransactionExplanationSeeder
                     await SeedCategoryAsync(client, canon, bankMap, nominalCode, marker, datedOn, cancellationToken);
                 }
 
+                existingMarkers.Add(marker);
                 created++;
             }
             catch (Exception ex) when (ex is InvalidOperationException or FreeAgentApiException)
@@ -103,24 +106,50 @@ public sealed class TurpinverseBankTransactionExplanationSeeder
 
     public static string BuildMarker(string explanationId) => $"{DescriptionPrefix}{explanationId}";
 
-    private static async Task<bool> ExplanationExistsAsync(
+    private static async Task<HashSet<string>> LoadExistingTurpinverseExplanationMarkersAsync(
         FreeAgentClient client,
         IReadOnlyDictionary<string, long> bankMap,
-        string marker,
         CancellationToken cancellationToken)
     {
+        var markers = new HashSet<string>(StringComparer.Ordinal);
+
         foreach (var bankAccountId in bankMap.Values.Distinct())
         {
             var explanations = await client.BankTransactionExplanations.ListAsync(
                 bankAccountId: bankAccountId,
-                cancellationToken: cancellationToken);
-            if (explanations.Any(e => e.Description?.Contains(marker, StringComparison.Ordinal) == true))
+                cancellationToken: cancellationToken).ConfigureAwait(false);
+
+            foreach (var explanation in explanations)
             {
-                return true;
+                var description = explanation.Description;
+                if (string.IsNullOrEmpty(description))
+                {
+                    continue;
+                }
+
+                var searchFrom = 0;
+                while (true)
+                {
+                    var prefixIndex = description.IndexOf(DescriptionPrefix, searchFrom, StringComparison.Ordinal);
+                    if (prefixIndex < 0)
+                    {
+                        break;
+                    }
+
+                    var end = prefixIndex + DescriptionPrefix.Length;
+                    while (end < description.Length
+                           && description[end] is not (' ' or ')' or '\n' or '\r'))
+                    {
+                        end++;
+                    }
+
+                    markers.Add(description[prefixIndex..end]);
+                    searchFrom = end;
+                }
             }
         }
 
-        return false;
+        return markers;
     }
 
     private static long ResolveOperatingAccountId(IReadOnlyDictionary<string, long> bankMap) =>
