@@ -121,31 +121,10 @@ public sealed class TurpinverseBankTransactionExplanationSeeder
 
             foreach (var explanation in explanations)
             {
-                var description = explanation.Description;
-                if (string.IsNullOrEmpty(description))
-                {
-                    continue;
-                }
-
-                var searchFrom = 0;
-                while (true)
-                {
-                    var prefixIndex = description.IndexOf(DescriptionPrefix, searchFrom, StringComparison.Ordinal);
-                    if (prefixIndex < 0)
-                    {
-                        break;
-                    }
-
-                    var end = prefixIndex + DescriptionPrefix.Length;
-                    while (end < description.Length
-                           && description[end] is not (' ' or ')' or '\n' or '\r'))
-                    {
-                        end++;
-                    }
-
-                    markers.Add(description[prefixIndex..end]);
-                    searchFrom = end;
-                }
+                TurpinverseBankExplanationMarkerSupport.CollectMarkersFromDescription(
+                    explanation.Description,
+                    markers,
+                    DescriptionPrefix);
             }
         }
 

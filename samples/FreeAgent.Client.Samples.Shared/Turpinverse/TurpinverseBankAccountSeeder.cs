@@ -79,7 +79,13 @@ public sealed class TurpinverseBankAccountSeeder
         var accounts = await client.BankAccounts.ListAsync(cancellationToken: cancellationToken);
         return accounts
             .Where(static a => !string.IsNullOrWhiteSpace(a.Name))
-            .ToDictionary(static a => a.Name!, StringComparer.OrdinalIgnoreCase);
+            .GroupBy(static a => a.Name!, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(
+                static g => g.Key,
+                static g => g.FirstOrDefault(static a =>
+                        a.Name!.Contains(CanonAccountNamePrefix, StringComparison.OrdinalIgnoreCase))
+                    ?? g.First(),
+                StringComparer.OrdinalIgnoreCase);
     }
 }
 

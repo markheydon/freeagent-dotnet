@@ -4,8 +4,6 @@ namespace FreeAgent.Client.Samples.Shared.Turpinverse;
 
 public sealed class TurpinverseCreditNoteReconciliationSeeder
 {
-    public const string ReconciliationMarkerPrefix = "turpinverse:cnr:";
-
     private readonly TurpinverseCreditNoteReconciliationCatalog _catalog;
     private readonly TurpinverseCompanyDates _companyDates;
 
@@ -59,7 +57,6 @@ public sealed class TurpinverseCreditNoteReconciliationSeeder
                     client,
                     invoice.ResourceId,
                     creditNote.ResourceId,
-                    reconciliation.GrossValue,
                     cancellationToken);
 
                 if (existing is null)
@@ -99,15 +96,13 @@ public sealed class TurpinverseCreditNoteReconciliationSeeder
         FreeAgentClient client,
         long invoiceId,
         long creditNoteId,
-        decimal grossValue,
         CancellationToken cancellationToken)
     {
         var reconciliations = await client.CreditNoteReconciliations.ListAsync(cancellationToken: cancellationToken);
 
         return reconciliations.FirstOrDefault(r =>
             r.InvoiceId == invoiceId
-            && r.CreditNoteId == creditNoteId
-            && r.GrossValue == grossValue);
+            && r.CreditNoteId == creditNoteId);
     }
 }
 
