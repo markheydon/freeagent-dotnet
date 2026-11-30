@@ -203,44 +203,54 @@ public sealed class TurpinverseQuoteSeeder
             throw new InvalidOperationException("Estimate does not have a parseable resource URL.");
         }
 
-        var targetStatus = TurpinverseQuoteMapper.MapStatus(canon.Status);
-
-        if (TurpinverseEstimateStatusSupport.StatusesEquivalent(estimate.Status, targetStatus))
+        try
         {
-            return estimate;
+            var targetStatus = TurpinverseQuoteMapper.MapStatus(canon.Status);
+
+            if (TurpinverseEstimateStatusSupport.StatusesEquivalent(estimate.Status, targetStatus))
+            {
+                return estimate;
+            }
+
+            if (targetStatus == EstimateStatus.Invoiced)
+            {
+                return estimate.Status == EstimateStatus.Invoiced
+                    ? estimate
+                    : await client.Estimates.ConvertToInvoiceAsync(estimateId, cancellationToken);
+            }
+
+            if (targetStatus == EstimateStatus.Draft)
+            {
+                return estimate.Status == EstimateStatus.Draft
+                    ? estimate
+                    : await client.Estimates.MarkEstimateAsDraftAsync(estimateId, cancellationToken);
+            }
+
+            if (estimate.Status == EstimateStatus.Draft
+                && TurpinverseEstimateStatusSupport.RequiresSentState(targetStatus))
+            {
+                estimate = await client.Estimates.MarkEstimateAsSentAsync(estimateId, cancellationToken);
+            }
+
+            return targetStatus switch
+            {
+                EstimateStatus.Approved => estimate.Status == EstimateStatus.Approved
+                    ? estimate
+                    : await client.Estimates.MarkEstimateAsApprovedAsync(estimateId, cancellationToken),
+                EstimateStatus.Rejected => estimate.Status == EstimateStatus.Rejected
+                    ? estimate
+                    : await client.Estimates.MarkEstimateAsRejectedAsync(estimateId, cancellationToken),
+                EstimateStatus.Sent => estimate,
+                _ => estimate
+            };
         }
-
-        if (targetStatus == EstimateStatus.Invoiced)
+        catch (FreeAgentApiException ex) when (TurpinverseEstimateStatusSupport.IsStatusTransitionFailure(ex))
         {
-            return estimate.Status == EstimateStatus.Invoiced
-                ? estimate
-                : await client.Estimates.ConvertToInvoiceAsync(estimateId, cancellationToken);
+            var reference = estimate.Reference ?? TurpinverseQuoteMapper.BuildReference(canon.QuoteId);
+            throw new InvalidOperationException(
+                $"Estimate '{reference}' body was upserted but canon status '{canon.Status}' could not be applied: {ex.Message}",
+                ex);
         }
-
-        if (targetStatus == EstimateStatus.Draft)
-        {
-            return estimate.Status == EstimateStatus.Draft
-                ? estimate
-                : await client.Estimates.MarkEstimateAsDraftAsync(estimateId, cancellationToken);
-        }
-
-        if (estimate.Status == EstimateStatus.Draft
-            && TurpinverseEstimateStatusSupport.RequiresSentState(targetStatus))
-        {
-            estimate = await client.Estimates.MarkEstimateAsSentAsync(estimateId, cancellationToken);
-        }
-
-        return targetStatus switch
-        {
-            EstimateStatus.Approved => estimate.Status == EstimateStatus.Approved
-                ? estimate
-                : await client.Estimates.MarkEstimateAsApprovedAsync(estimateId, cancellationToken),
-            EstimateStatus.Rejected => estimate.Status == EstimateStatus.Rejected
-                ? estimate
-                : await client.Estimates.MarkEstimateAsRejectedAsync(estimateId, cancellationToken),
-            EstimateStatus.Sent => estimate,
-            _ => estimate
-        };
     }
 
     private static void MergeWritableFields(Estimate current, Estimate desired)

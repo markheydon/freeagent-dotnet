@@ -208,4 +208,26 @@ jobs:
           FREEAGENT_CLIENT_ID: ${{ secrets.FREEAGENT_CLIENT_ID }}
           FREEAGENT_CLIENT_SECRET: ${{ secrets.FREEAGENT_CLIENT_SECRET }}
           FREEAGENT_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
-        run: dotnet console-smoke/FreeAgent.Client.ConsoleSample.dll -- --seed-turpinverse --run-all
+        run: |
+          set -o pipefail
+          dotnet console-smoke/FreeAgent.Client.ConsoleSample.dll -- --seed-turpinverse --run-all 2>&1 | tee console-smoke.log
+          exit "${PIPESTATUS[0]}"
+
+      - name: Console smoke job summary
+        if: failure() && steps.policy.outputs.mode == 'run'
+        run: |
+          {
+            echo "### Console Sample Smoke failed"
+            echo ""
+            echo '```'
+            tail -n 80 console-smoke.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload console smoke log
+        if: failure() && steps.policy.outputs.mode == 'run'
+        uses: actions/upload-artifact@v7
+        with:
+          name: console-smoke-log-${{ github.event.pull_request.head.sha || github.sha }}
+          path: console-smoke.log
+          if-no-files-found: ignore

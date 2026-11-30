@@ -20,6 +20,23 @@ For how CI smoke runs, see [CI sandbox smoke](ci-sandbox-smoke.md). For which ex
 
 `--allow-production-writes` applies to the **interactive menu only** and cannot be combined with `--run-all`.
 
+## Shared sandbox and the integration harness
+
+The console **`--run-all` batch is the repository’s live SDK integration harness**, not a check that the connected sandbox still matches pristine Turpinverse canon only. GitHub Actions runs `dotnet … --seed-turpinverse --run-all` after unit tests; the same executable is used for local smoke.
+
+The CI sandbox is **shared**: Turpinverse seeding is an **idempotent upsert** (stable keys such as `turpinverse:` references and organisation emails), not a wipe. Anyone with access may change data in the FreeAgent product UI, so the harness must not assume a particular global account state.
+
+| Rule | Rationale |
+|------|-----------|
+| **Mutating examples** create, update, and delete their own probe data where possible | Lifecycle transitions (for example estimate approve/reject) must not depend on arbitrary rows left by manual edits. |
+| **Read-only examples** prefer Turpinverse-keyed rows when listing (`turpinverse:` reference prefix) and **skip** when no suitable row exists | Avoids coupling pass/fail to whichever row happens to be first on page 0. |
+| **`SampleContext.Skip`** | Documents missing prerequisites (trial limits, payroll UI setup, illegal transitions on drifted seed rows) without false failures. |
+| **Turpinverse seed before `run-all` in CI** | Aligns canon fixtures for Blazor probes and read-only samples; seed stage failures still abort the run (fix seeders or canon, do not mask). |
+
+## `--run-all` exit codes
+
+`SampleRunReporter` returns exit code **1** when any example **failed** or when **no example passed** (all skipped). That is intentional: the integration harness must prove at least one live SDK call succeeded on the connected account. Skips alone are not a green CI signal.
+
 ## Cannot implement (API, SDK, or external dependency)
 
 These gaps are not fixed by seeding alone; they need API capability, new SDK resources, or out-of-scope integration.
@@ -89,6 +106,8 @@ Some examples run in `--run-all` but may **skip** when the sandbox account lacks
 | Mark invoice as scheduled | Missing invoice email template or account cannot schedule |
 | Update credit note reconciliation | Probe gross value ≤ 1 (cannot decrement for update test) |
 | Update/delete estimate item | Created item has no id in API response |
+| Mark estimate status (sent/draft/approved/rejected) | API rejected transition (`Forbidden`) or rebill/project validation on create (probe lifecycle still runs) |
+| Turpinverse estimate seed status | Canon status could not be applied after body upsert (recorded as seed failure; shared sandbox drift) |
 | Mark previous liability payment paid then unpaid | Fewer than two payroll periods with payslips, or no unpaid liability payment due between the previous and latest of those periods |
 | List payslips for first payroll period | No payroll periods returned for the current UK tax year end |
 | Bank transaction explanation create variants (payment/refund, invoice receipt, bill payment, user payments, transfer) | Missing project, invoice, bill, user, or second bank account |

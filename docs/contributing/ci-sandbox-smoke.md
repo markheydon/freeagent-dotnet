@@ -9,7 +9,7 @@ nav_order: 3
 The [Sandbox smoke workflow](https://github.com/markheydon/freeagent-dotnet/actions/workflows/sandbox-smoke.yml) runs on pull requests targeting `main`, pushes to `main`, and a weekly schedule. It includes:
 
 - **File-based app smoke** - [`samples/FileBasedQuickStart/CompanyDeserializeSmoke.cs`](../../samples/FileBasedQuickStart/CompanyDeserializeSmoke.cs) (trim-safe JSON fixture deserialise; no sandbox credentials required).
-- **Console Sample Smoke** - `samples/FreeAgent.Client.ConsoleSample` with `--seed-turpinverse --run-all` against the FreeAgent **sandbox** API when path rules and secrets allow.
+- **Console Sample Smoke** - `samples/FreeAgent.Client.ConsoleSample` with `--seed-turpinverse --run-all` against the FreeAgent **sandbox** API when path rules and secrets allow. This is a **live SDK integration harness** (weekly schedule and eligible PRs on `main`): it proves endpoints with probe lifecycles and explicit skips, not that the account matches seed-only canon.
 
 The [CI workflow](https://github.com/markheydon/freeagent-dotnet/actions/workflows/ci.yml) is limited to formatting, unit tests, and the documentation site build (mocked HTTP in tests only).
 
@@ -144,6 +144,10 @@ The seed step adds many API calls before smoke (list + upsert per canon item, wi
 Canon `Paid` invoice states are seeded as sent/open where the API requires it; bank receipt for paid invoices is seeded only where canon includes a matching bank transaction explanation (for example invoice receipt explanations). See [Smoke and test limitations](smoke-and-test-limitations.md#turpinverse-seeding-canon-1100-and-permanent-shortfalls).
 
 If FreeAgent returns a new refresh token during that exchange, update the `FREEAGENT_REFRESH_TOKEN` repository secret manually (GitHub Actions cannot rotate secrets with the default `GITHUB_TOKEN`).
+
+## Console smoke log artefact
+
+When the **Console Sample Smoke** job fails, the workflow writes the full console output to `console-smoke.log`, appends the last lines to the job **Summary**, and uploads the log as a workflow artefact named `console-smoke-log-<sha>`. Use the artefact for category totals and `✗` failure lines without re-running the 25-minute job locally.
 
 ## When smoke breaks
 

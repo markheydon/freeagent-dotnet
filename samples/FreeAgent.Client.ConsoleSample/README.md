@@ -222,6 +222,8 @@ Use the same non-interactive token setup as `--run-all` (`FREEAGENT_REFRESH_TOKE
 
 Use `--run-all` to execute every registered example without the interactive menu. Output follows a `dotnet test`-style report with pass, fail, and skip counts.
 
+In GitHub Actions this batch is the **live SDK integration harness** (with optional `--seed-turpinverse` first). It is not a test that the sandbox account matches Turpinverse canon only: the CI account is shared, seeding upserts by stable keys, and examples use probe data or skip when prerequisites are missing. See [Smoke and test limitations](../../docs/contributing/smoke-and-test-limitations.md#shared-sandbox-and-the-integration-harness).
+
 **`--run-all` performs live writes** (create, update, delete) against the connected sandbox account. It refuses to run when `FREEAGENT_ENVIRONMENT` is not `Sandbox`. There is no production escape hatch for smoke runs.
 
 `--run-all` enables request pacing (600 ms between API calls) and a single rate-limit retry per example so the full batch stays within FreeAgent's 120 requests per minute limit.
@@ -270,7 +272,7 @@ Examples marked `ExcludeFromRunAll` (such as **Stream all contacts**) appear in 
 
 ### CI integration
 
-The repository CI workflow runs `--seed-turpinverse --run-all` when `FREEAGENT_REFRESH_TOKEN` is configured. Configure these GitHub secrets:
+The repository **Sandbox smoke** workflow runs `--seed-turpinverse --run-all` when `FREEAGENT_REFRESH_TOKEN` is configured. Failed runs upload `console-smoke.log` as an artefact (see [CI sandbox smoke](../../docs/contributing/ci-sandbox-smoke.md#console-smoke-log-artefact)). Configure these GitHub secrets:
 
 - `FREEAGENT_CLIENT_ID`
 - `FREEAGENT_CLIENT_SECRET`

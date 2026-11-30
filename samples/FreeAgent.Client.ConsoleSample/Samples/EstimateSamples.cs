@@ -1,5 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using FreeAgent.Client;
+using FreeAgent.Client.ConsoleSample;
+
 namespace FreeAgent.Client.ConsoleSample.Samples;
 
 /// <summary>
@@ -107,12 +109,19 @@ internal sealed class EstimateSamples(SampleContext context) : IConsoleSamplePro
 
         try
         {
-            var sent = await context.Client.Estimates.MarkEstimateAsSentAsync(draft.ResourceId, cancellationToken);
+            try
+            {
+                var sent = await context.Client.Estimates.MarkEstimateAsSentAsync(draft.ResourceId, cancellationToken);
 
-            SampleOutput.WriteHeader("Marked estimate as sent");
-            SampleOutput.WriteField("Id", sent.ResourceId);
-            SampleOutput.WriteField("Reference", sent.Reference);
-            SampleOutput.WriteField("Status", sent.Status);
+                SampleOutput.WriteHeader("Marked estimate as sent");
+                SampleOutput.WriteField("Id", sent.ResourceId);
+                SampleOutput.WriteField("Reference", sent.Reference);
+                SampleOutput.WriteField("Status", sent.Status);
+            }
+            catch (FreeAgentApiException ex) when (EstimateTransitionPrecondition.IsSkipFailure(ex))
+            {
+                SampleContext.Skip($"estimate status transition not allowed: {ex.Message}");
+            }
         }
         finally
         {
@@ -178,11 +187,18 @@ internal sealed class EstimateSamples(SampleContext context) : IConsoleSamplePro
 
         try
         {
-            var draft = await context.Client.Estimates.MarkEstimateAsDraftAsync(sent.ResourceId, cancellationToken);
+            try
+            {
+                var draft = await context.Client.Estimates.MarkEstimateAsDraftAsync(sent.ResourceId, cancellationToken);
 
-            SampleOutput.WriteHeader("Marked estimate as draft");
-            SampleOutput.WriteField("Id", draft.ResourceId);
-            SampleOutput.WriteField("Status", draft.Status);
+                SampleOutput.WriteHeader("Marked estimate as draft");
+                SampleOutput.WriteField("Id", draft.ResourceId);
+                SampleOutput.WriteField("Status", draft.Status);
+            }
+            catch (FreeAgentApiException ex) when (EstimateTransitionPrecondition.IsSkipFailure(ex))
+            {
+                SampleContext.Skip($"estimate status transition not allowed: {ex.Message}");
+            }
         }
         finally
         {
@@ -198,11 +214,18 @@ internal sealed class EstimateSamples(SampleContext context) : IConsoleSamplePro
 
         try
         {
-            var approved = await context.Client.Estimates.MarkEstimateAsApprovedAsync(sent.ResourceId, cancellationToken);
+            try
+            {
+                var approved = await context.Client.Estimates.MarkEstimateAsApprovedAsync(sent.ResourceId, cancellationToken);
 
-            SampleOutput.WriteHeader("Marked estimate as approved");
-            SampleOutput.WriteField("Id", approved.ResourceId);
-            SampleOutput.WriteField("Status", approved.Status);
+                SampleOutput.WriteHeader("Marked estimate as approved");
+                SampleOutput.WriteField("Id", approved.ResourceId);
+                SampleOutput.WriteField("Status", approved.Status);
+            }
+            catch (FreeAgentApiException ex) when (EstimateTransitionPrecondition.IsSkipFailure(ex))
+            {
+                SampleContext.Skip($"estimate status transition not allowed: {ex.Message}");
+            }
         }
         finally
         {
@@ -218,11 +241,18 @@ internal sealed class EstimateSamples(SampleContext context) : IConsoleSamplePro
 
         try
         {
-            var rejected = await context.Client.Estimates.MarkEstimateAsRejectedAsync(sent.ResourceId, cancellationToken);
+            try
+            {
+                var rejected = await context.Client.Estimates.MarkEstimateAsRejectedAsync(sent.ResourceId, cancellationToken);
 
-            SampleOutput.WriteHeader("Marked estimate as rejected");
-            SampleOutput.WriteField("Id", rejected.ResourceId);
-            SampleOutput.WriteField("Status", rejected.Status);
+                SampleOutput.WriteHeader("Marked estimate as rejected");
+                SampleOutput.WriteField("Id", rejected.ResourceId);
+                SampleOutput.WriteField("Status", rejected.Status);
+            }
+            catch (FreeAgentApiException ex) when (EstimateTransitionPrecondition.IsSkipFailure(ex))
+            {
+                SampleContext.Skip($"estimate status transition not allowed: {ex.Message}");
+            }
         }
         finally
         {
@@ -465,32 +495,50 @@ internal sealed class EstimateSamples(SampleContext context) : IConsoleSamplePro
         var nominalCode = await context.Data.GetFirstIncomeCategoryNominalCodeAsync(cancellationToken);
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
 
-        return await context.Client.Estimates.CreateEstimateAsync(
-            new Estimate
-            {
-                ContactId = contact.ResourceId,
-                DatedOn = today,
-                EstimateType = EstimateType.Estimate,
-                Reference = $"Console sample {DateTimeOffset.UtcNow:yyyyMMdd-HHmmss}",
-                EstimateItems =
-                [
-                    new EstimateItem
-                    {
-                        Description = "Console sample line item",
-                        ItemType = EstimateItemType.Services,
-                        Quantity = 1,
-                        Price = 100,
-                        CategoryNominalCode = nominalCode,
-                    }
-                ]
-            },
-            cancellationToken);
+        try
+        {
+            return await context.Client.Estimates.CreateEstimateAsync(
+                new Estimate
+                {
+                    ContactId = contact.ResourceId,
+                    DatedOn = today,
+                    EstimateType = EstimateType.Estimate,
+                    Reference = $"Console sample {DateTimeOffset.UtcNow:yyyyMMdd-HHmmss}",
+                    EstimateItems =
+                    [
+                        new EstimateItem
+                        {
+                            Description = "Console sample line item",
+                            ItemType = EstimateItemType.Services,
+                            Quantity = 1,
+                            Price = 100,
+                            CategoryNominalCode = nominalCode,
+                        }
+                    ]
+                },
+                cancellationToken);
+        }
+        catch (FreeAgentApiException ex) when (EstimateTransitionPrecondition.IsSkipFailure(ex))
+        {
+            SampleContext.Skip($"estimate create precondition not met: {ex.Message}");
+            return null!;
+        }
     }
 
     private async Task<Estimate> CreateSentSampleEstimateAsync(CancellationToken cancellationToken)
     {
         var draft = await CreateSampleDraftEstimateAsync(cancellationToken);
-        return await context.Client.Estimates.MarkEstimateAsSentAsync(draft.ResourceId, cancellationToken);
+
+        try
+        {
+            return await context.Client.Estimates.MarkEstimateAsSentAsync(draft.ResourceId, cancellationToken);
+        }
+        catch (FreeAgentApiException ex) when (EstimateTransitionPrecondition.IsSkipFailure(ex))
+        {
+            await DeleteProbeEstimateAsync(draft.ResourceId, cancellationToken);
+            SampleContext.Skip($"estimate status transition not allowed: {ex.Message}");
+            return null!;
+        }
     }
 
     private async Task DeleteProbeEstimateAsync(long estimateId, CancellationToken cancellationToken)

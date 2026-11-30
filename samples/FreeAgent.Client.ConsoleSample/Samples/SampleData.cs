@@ -233,13 +233,27 @@ internal sealed class SampleData
     /// <returns>An estimate.</returns>
     public async Task<Estimate> GetFirstEstimateAsync(CancellationToken cancellationToken = default)
     {
-        var page = await _context.Client.Estimates.ListAsync(perPage: 25, cancellationToken: cancellationToken);
-        if (page.Items.Count == 0)
+        const string turpinverseReferencePrefix = "turpinverse:";
+        Estimate? fallback = null;
+
+        await foreach (var estimate in _context.Client.Estimates.ListAutoPagingAsync(
+                           perPage: 50,
+                           cancellationToken: cancellationToken))
+        {
+            fallback ??= estimate;
+
+            if (estimate.Reference?.StartsWith(turpinverseReferencePrefix, StringComparison.Ordinal) == true)
+            {
+                return estimate;
+            }
+        }
+
+        if (fallback is null)
         {
             SampleContext.Skip("no estimates found in sandbox account");
         }
 
-        return page.Items[0];
+        return fallback;
     }
 
     /// <summary>
