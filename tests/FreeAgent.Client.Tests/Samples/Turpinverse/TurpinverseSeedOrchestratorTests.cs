@@ -80,7 +80,7 @@ public class TurpinverseSeedOrchestratorTests
                 companyDates),
             new TurpinverseExpenseSeeder(expenseCatalog, canonClient, companyDates),
             new TurpinverseNoteSeeder(noteCatalog, contactCatalog, projectCatalog),
-            new TurpinverseTimeslipSeeder(timeslipCatalog, taskCatalog, companyDates, taskSeeder),
+            new TurpinverseTimeslipSeeder(timeslipCatalog, taskCatalog, companyDates),
             bankAccountSeeder,
             new TurpinverseBankTransactionExplanationSeeder(bankExplanationCatalog, bankAccountSeeder, companyDates));
     }

@@ -47,7 +47,7 @@ public sealed class TurpinverseBankTransactionExplanationSeeder
         var created = 0;
         var updated = 0;
         var failures = new List<TurpinverseBankExplanationSeedFailure>();
-        var existingMarkers = await LoadExistingTurpinverseExplanationMarkersAsync(client, bankMap, cancellationToken)
+        var existingMarkers = await LoadExistingTurpinverseExplanationMarkersAsync(client, bankMap, minimumDate, cancellationToken)
             .ConfigureAwait(false);
 
         foreach (var canon in _catalog.Items)
@@ -109,6 +109,7 @@ public sealed class TurpinverseBankTransactionExplanationSeeder
     private static async Task<HashSet<string>> LoadExistingTurpinverseExplanationMarkersAsync(
         FreeAgentClient client,
         IReadOnlyDictionary<string, long> bankMap,
+        DateOnly minimumDate,
         CancellationToken cancellationToken)
     {
         var markers = new HashSet<string>(StringComparer.Ordinal);
@@ -117,12 +118,24 @@ public sealed class TurpinverseBankTransactionExplanationSeeder
         {
             var explanations = await client.BankTransactionExplanations.ListAsync(
                 bankAccountId: bankAccountId,
+                fromDate: minimumDate,
                 cancellationToken: cancellationToken).ConfigureAwait(false);
 
             foreach (var explanation in explanations)
             {
                 TurpinverseBankExplanationMarkerSupport.CollectMarkersFromDescription(
                     explanation.Description,
+                    markers,
+                    DescriptionPrefix);
+            }
+
+            await foreach (var transaction in client.BankTransactions.ListAutoPagingAsync(
+                               bankAccountId: bankAccountId,
+                               fromDate: minimumDate,
+                               cancellationToken: cancellationToken).ConfigureAwait(false))
+            {
+                TurpinverseBankExplanationMarkerSupport.CollectMarkersFromDescription(
+                    transaction.Description,
                     markers,
                     DescriptionPrefix);
             }
@@ -173,6 +186,51 @@ public sealed class TurpinverseBankTransactionExplanationSeeder
                 $"Bank upload for '{marker}' did not return a matching transaction (account {bankAccountId.ToString(CultureInfo.InvariantCulture)}).");
     }
 
+    private static async Task WithUploadedProbeTransactionAsync(
+        FreeAgentClient client,
+        long bankAccountId,
+        DateOnly datedOn,
+        decimal grossValue,
+        string marker,
+        Func<long, CancellationToken, Task> createExplanationAsync,
+        CancellationToken cancellationToken)
+    {
+        var bankTransactionId = await UploadProbeTransactionAsync(
+            client,
+            bankAccountId,
+            datedOn,
+            grossValue,
+            marker,
+            cancellationToken).ConfigureAwait(false);
+
+        try
+        {
+            await createExplanationAsync(bankTransactionId, cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            await TryDeleteProbeBankTransactionAsync(client, bankTransactionId, cancellationToken)
+                .ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    private static async Task TryDeleteProbeBankTransactionAsync(
+        FreeAgentClient client,
+        long bankTransactionId,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await client.BankTransactions.DeleteBankTransactionAsync(bankTransactionId, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (FreeAgentApiException)
+        {
+            // Best-effort cleanup when explanation create fails after a probe upload.
+        }
+    }
+
     private static async Task SeedCategoryAsync(
         FreeAgentClient client,
         TurpinverseBankTransactionExplanation canon,
@@ -183,16 +241,22 @@ public sealed class TurpinverseBankTransactionExplanationSeeder
         CancellationToken cancellationToken)
     {
         var bankAccountId = ResolveOperatingAccountId(bankMap);
-        var bankTransactionId = await UploadProbeTransactionAsync(client, bankAccountId, datedOn, canon.GrossValue, marker, cancellationToken);
-
-        await client.BankTransactionExplanations.CreateCategoryBankTransactionExplanationAsync(
-            CreateCategoryBankTransactionExplanationRequest.ForExistingTransaction(
-                bankTransactionId,
-                nominalCode,
-                datedOn,
-                canon.GrossValue,
-                $"{canon.Description} ({marker})"),
-            cancellationToken);
+        await WithUploadedProbeTransactionAsync(
+            client,
+            bankAccountId,
+            datedOn,
+            canon.GrossValue,
+            marker,
+            async (bankTransactionId, ct) => await client.BankTransactionExplanations
+                .CreateCategoryBankTransactionExplanationAsync(
+                    CreateCategoryBankTransactionExplanationRequest.ForExistingTransaction(
+                        bankTransactionId,
+                        nominalCode,
+                        datedOn,
+                        canon.GrossValue,
+                        $"{canon.Description} ({marker})"),
+                    ct).ConfigureAwait(false),
+            cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task SeedProjectPaymentOrRefundAsync(
@@ -206,7 +270,6 @@ public sealed class TurpinverseBankTransactionExplanationSeeder
         CancellationToken cancellationToken)
     {
         var bankAccountId = ResolveOperatingAccountId(bankMap);
-        var bankTransactionId = await UploadProbeTransactionAsync(client, bankAccountId, datedOn, canon.GrossValue, marker, cancellationToken);
         var contractReference = TurpinverseProjectMapper.BuildContractReference(canon.ProjectId!);
         if (!projects.TryGetValue(contractReference, out var project))
         {
@@ -216,18 +279,26 @@ public sealed class TurpinverseBankTransactionExplanationSeeder
         var rebillType = TurpinverseRebillSupport.MapBillRebillType(canon.RebillType)
             ?? BillRebillType.Markup;
 
-        await client.BankTransactionExplanations.CreatePaymentOrRefundBankTransactionExplanationAsync(
-            CreatePaymentOrRefundBankTransactionExplanationRequest.Create(
-                bankTransactionId,
-                project.ResourceId,
-                rebillType,
-                datedOn,
-                canon.GrossValue,
-                rebillFactor: canon.RebillFactor,
-                categoryNominalCode: nominalCode,
-                description: $"{canon.Description} ({marker})",
-                receiptReference: marker),
-            cancellationToken);
+        await WithUploadedProbeTransactionAsync(
+            client,
+            bankAccountId,
+            datedOn,
+            canon.GrossValue,
+            marker,
+            async (bankTransactionId, ct) => await client.BankTransactionExplanations
+                .CreatePaymentOrRefundBankTransactionExplanationAsync(
+                    CreatePaymentOrRefundBankTransactionExplanationRequest.Create(
+                        bankTransactionId,
+                        project.ResourceId,
+                        rebillType,
+                        datedOn,
+                        canon.GrossValue,
+                        rebillFactor: canon.RebillFactor,
+                        categoryNominalCode: nominalCode,
+                        description: $"{canon.Description} ({marker})",
+                        receiptReference: marker),
+                    ct).ConfigureAwait(false),
+            cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task SeedInvoiceReceiptAsync(
@@ -246,16 +317,22 @@ public sealed class TurpinverseBankTransactionExplanationSeeder
         }
 
         var bankAccountId = ResolveOperatingAccountId(bankMap);
-        var bankTransactionId = await UploadProbeTransactionAsync(client, bankAccountId, datedOn, canon.GrossValue, marker, cancellationToken);
-
-        await client.BankTransactionExplanations.CreateInvoiceReceiptBankTransactionExplanationAsync(
-            CreateInvoiceReceiptBankTransactionExplanationRequest.Create(
-                bankTransactionId,
-                invoice.ResourceId,
-                datedOn,
-                canon.GrossValue,
-                description: $"{canon.Description} ({marker})"),
-            cancellationToken);
+        await WithUploadedProbeTransactionAsync(
+            client,
+            bankAccountId,
+            datedOn,
+            canon.GrossValue,
+            marker,
+            async (bankTransactionId, ct) => await client.BankTransactionExplanations
+                .CreateInvoiceReceiptBankTransactionExplanationAsync(
+                    CreateInvoiceReceiptBankTransactionExplanationRequest.Create(
+                        bankTransactionId,
+                        invoice.ResourceId,
+                        datedOn,
+                        canon.GrossValue,
+                        description: $"{canon.Description} ({marker})"),
+                    ct).ConfigureAwait(false),
+            cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task SeedBillPaymentAsync(
@@ -274,16 +351,22 @@ public sealed class TurpinverseBankTransactionExplanationSeeder
         }
 
         var bankAccountId = ResolveOperatingAccountId(bankMap);
-        var bankTransactionId = await UploadProbeTransactionAsync(client, bankAccountId, datedOn, canon.GrossValue, marker, cancellationToken);
-
-        await client.BankTransactionExplanations.CreateBillPaymentBankTransactionExplanationAsync(
-            CreateBillPaymentBankTransactionExplanationRequest.Create(
-                bankTransactionId,
-                bill.ResourceId,
-                datedOn,
-                canon.GrossValue,
-                description: $"{canon.Description} ({marker})"),
-            cancellationToken);
+        await WithUploadedProbeTransactionAsync(
+            client,
+            bankAccountId,
+            datedOn,
+            canon.GrossValue,
+            marker,
+            async (bankTransactionId, ct) => await client.BankTransactionExplanations
+                .CreateBillPaymentBankTransactionExplanationAsync(
+                    CreateBillPaymentBankTransactionExplanationRequest.Create(
+                        bankTransactionId,
+                        bill.ResourceId,
+                        datedOn,
+                        canon.GrossValue,
+                        description: $"{canon.Description} ({marker})"),
+                    ct).ConfigureAwait(false),
+            cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task SeedTransferAsync(
@@ -300,16 +383,22 @@ public sealed class TurpinverseBankTransactionExplanationSeeder
             throw new InvalidOperationException("Transfer canon rows require seeded from and to bank accounts.");
         }
 
-        var bankTransactionId = await UploadProbeTransactionAsync(client, fromId, datedOn, canon.GrossValue, marker, cancellationToken);
-
-        await client.BankTransactionExplanations.CreateTransferBankTransactionExplanationAsync(
-            CreateTransferBankTransactionExplanationRequest.Create(
-                bankTransactionId,
-                toId,
-                datedOn,
-                canon.GrossValue,
-                $"{canon.Description} ({marker})"),
-            cancellationToken);
+        await WithUploadedProbeTransactionAsync(
+            client,
+            fromId,
+            datedOn,
+            canon.GrossValue,
+            marker,
+            async (bankTransactionId, ct) => await client.BankTransactionExplanations
+                .CreateTransferBankTransactionExplanationAsync(
+                    CreateTransferBankTransactionExplanationRequest.Create(
+                        bankTransactionId,
+                        toId,
+                        datedOn,
+                        canon.GrossValue,
+                        $"{canon.Description} ({marker})"),
+                    ct).ConfigureAwait(false),
+            cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task SeedCapitalPurchaseAsync(
@@ -322,17 +411,24 @@ public sealed class TurpinverseBankTransactionExplanationSeeder
         CancellationToken cancellationToken)
     {
         var bankAccountId = ResolveOperatingAccountId(bankMap);
-        var bankTransactionId = await UploadProbeTransactionAsync(client, bankAccountId, datedOn, canon.GrossValue, marker, cancellationToken);
-
-        await client.BankTransactionExplanations.CreateCapitalAssetPurchaseBankTransactionExplanationAsync(
-            CreateCapitalAssetPurchaseBankTransactionExplanationRequest.Create(
-                bankTransactionId,
-                nominalCode,
-                datedOn,
-                canon.GrossValue,
-                assetLifeYears: "5",
-                description: $"{canon.Description} ({marker})"),
-            cancellationToken);
+        const string defaultCapitalAssetLifeYears = "5";
+        await WithUploadedProbeTransactionAsync(
+            client,
+            bankAccountId,
+            datedOn,
+            canon.GrossValue,
+            marker,
+            async (bankTransactionId, ct) => await client.BankTransactionExplanations
+                .CreateCapitalAssetPurchaseBankTransactionExplanationAsync(
+                    CreateCapitalAssetPurchaseBankTransactionExplanationRequest.Create(
+                        bankTransactionId,
+                        nominalCode,
+                        datedOn,
+                        canon.GrossValue,
+                        assetLifeYears: defaultCapitalAssetLifeYears,
+                        description: $"{canon.Description} ({marker})"),
+                    ct).ConfigureAwait(false),
+            cancellationToken).ConfigureAwait(false);
     }
 }
 

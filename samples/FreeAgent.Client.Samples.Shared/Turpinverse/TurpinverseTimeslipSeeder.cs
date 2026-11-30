@@ -12,18 +12,15 @@ public sealed class TurpinverseTimeslipSeeder
     private readonly TurpinverseCanonTimeslipCatalog _timeslipCatalog;
     private readonly TurpinverseProjectTaskCatalog _taskCatalog;
     private readonly TurpinverseCompanyDates _companyDates;
-    private readonly TurpinverseTaskSeeder _taskSeeder;
 
     public TurpinverseTimeslipSeeder(
         TurpinverseCanonTimeslipCatalog timeslipCatalog,
         TurpinverseProjectTaskCatalog taskCatalog,
-        TurpinverseCompanyDates companyDates,
-        TurpinverseTaskSeeder taskSeeder)
+        TurpinverseCompanyDates companyDates)
     {
         _timeslipCatalog = timeslipCatalog ?? throw new ArgumentNullException(nameof(timeslipCatalog));
         _taskCatalog = taskCatalog ?? throw new ArgumentNullException(nameof(taskCatalog));
         _companyDates = companyDates ?? throw new ArgumentNullException(nameof(companyDates));
-        _taskSeeder = taskSeeder ?? throw new ArgumentNullException(nameof(taskSeeder));
     }
 
     public async Task<TurpinverseTimeslipSeedResult> CreateBlackBessProbeTimeslipAsync(

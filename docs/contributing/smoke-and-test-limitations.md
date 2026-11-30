@@ -80,7 +80,9 @@ The following limits are **permanent on the consumer side** (upstream canon, API
 | `recurring-invoices.json` | [Recurring invoices](../reference/recurring-invoices.md) API is read-only. |
 | Payroll periods and payslips | No canon JSON. Follow the Turpinverse [FreeAgent payroll playbook](https://github.com/markheydon/turpinverse/blob/203561d1696f/docs/freeagent-payroll-playbook.md) (two filed periods and one unpaid liability between the previous and latest period). CI still needs UI-filed payroll before **Mark previous liability payment paid then unpaid**. |
 | `cap-002` disposal (`disposedOn`) | No disposal explanation in canon; capital assets are read-only after purchase. `bte-006` can seed purchase via bank explanation; disposal cannot. |
-| Bank statement lines | Canon explains lines only; the seeder synthesises one upload line per explanation row. |
+| Bank statement lines | Canon explains lines only; the seeder synthesises one upload line per explanation row. Failed explanation creates roll back the probe upload where the API allows delete. |
+| Capital purchase explanations (`bte-006`) | Canon supplies `capitalAssetId` only; the seeder uses a fixed `assetLifeYears` of 5 because upstream JSON has no life field. |
+| Bank explanation list markers | Idempotency scans explanations and bank transactions from the company minimum document date. The explanations list has no SDK auto-pagination; very large shared accounts may need manual tidy. |
 | Header `contactId` persona vs account | FreeAgent uses one contact per organisation; named members are not second contacts. Persona splits on the same account (Turpinverse PR #118) are expected, not seed failures. |
 | Expense and timeslip `personaId` | Employee submitter, mapped to the **current OAuth user** (not `CreateUserAsync`). Persona id is traceable in comment/description. |
 | Timeslip `invoiceId` | `billed_on_invoice` is read-only on create/update. |

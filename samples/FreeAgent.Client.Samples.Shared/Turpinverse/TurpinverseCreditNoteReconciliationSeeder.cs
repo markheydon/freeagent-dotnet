@@ -30,6 +30,9 @@ public sealed class TurpinverseCreditNoteReconciliationSeeder
         var created = new List<CreditNoteReconciliation>();
         var updated = new List<CreditNoteReconciliation>();
         var failures = new List<TurpinverseCreditNoteReconciliationSeedFailure>();
+        var existingReconciliations = await client.CreditNoteReconciliations.ListAsync(cancellationToken: cancellationToken)
+            .ConfigureAwait(false);
+        var reconciliationIndex = BuildReconciliationIndex(existingReconciliations);
 
         foreach (var reconciliation in _catalog.Items)
         {
@@ -60,11 +63,8 @@ public sealed class TurpinverseCreditNoteReconciliationSeeder
                     TurpinverseSalesDateSupport.ParseCanonDate(reconciliation.DatedOn, nameof(reconciliation.DatedOn)),
                     minimumDate);
 
-                var existing = await FindExistingReconciliationAsync(
-                    client,
-                    invoice.ResourceId,
-                    creditNote.ResourceId,
-                    cancellationToken);
+                var pairKey = (invoice.ResourceId, creditNote.ResourceId);
+                reconciliationIndex.TryGetValue(pairKey, out var existing);
 
                 if (existing is null)
                 {
@@ -75,6 +75,7 @@ public sealed class TurpinverseCreditNoteReconciliationSeeder
                             creditNote.ResourceId,
                             datedOn),
                         cancellationToken);
+                    reconciliationIndex[pairKey] = newReconciliation;
                     created.Add(newReconciliation);
                 }
                 else
@@ -85,6 +86,7 @@ public sealed class TurpinverseCreditNoteReconciliationSeeder
                             grossValue: reconciliation.GrossValue,
                             datedOn: datedOn),
                         cancellationToken);
+                    reconciliationIndex[pairKey] = update;
                     updated.Add(update);
                 }
             }
@@ -99,17 +101,21 @@ public sealed class TurpinverseCreditNoteReconciliationSeeder
         return new TurpinverseCreditNoteReconciliationBulkSeedResult(created, updated, failures);
     }
 
-    private static async Task<CreditNoteReconciliation?> FindExistingReconciliationAsync(
-        FreeAgentClient client,
-        long invoiceId,
-        long creditNoteId,
-        CancellationToken cancellationToken)
+    private static Dictionary<(long InvoiceId, long CreditNoteId), CreditNoteReconciliation> BuildReconciliationIndex(
+        IReadOnlyList<CreditNoteReconciliation> reconciliations)
     {
-        var reconciliations = await client.CreditNoteReconciliations.ListAsync(cancellationToken: cancellationToken);
+        var index = new Dictionary<(long InvoiceId, long CreditNoteId), CreditNoteReconciliation>();
+        foreach (var reconciliation in reconciliations)
+        {
+            if (reconciliation.InvoiceId is not long invoiceId || reconciliation.CreditNoteId is not long creditNoteId)
+            {
+                continue;
+            }
 
-        return reconciliations.FirstOrDefault(r =>
-            r.InvoiceId == invoiceId
-            && r.CreditNoteId == creditNoteId);
+            index.TryAdd((invoiceId, creditNoteId), reconciliation);
+        }
+
+        return index;
     }
 }
 
