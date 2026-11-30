@@ -49,6 +49,13 @@ public sealed class TurpinverseCreditNoteReconciliationSeeder
                     throw new InvalidOperationException($"Credit note '{reconciliation.CreditNoteId}' was not found in FreeAgent.");
                 }
 
+                if (creditNote.Status == CreditNoteStatus.Draft)
+                {
+                    creditNote = await client.CreditNotes.MarkCreditNoteAsSentAsync(
+                        creditNote.ResourceId,
+                        cancellationToken);
+                }
+
                 var datedOn = TurpinverseSalesDateSupport.ClampToMinimum(
                     TurpinverseSalesDateSupport.ParseCanonDate(reconciliation.DatedOn, nameof(reconciliation.DatedOn)),
                     minimumDate);
