@@ -76,6 +76,7 @@ public static class SdkExplorerNavCatalog
             Item("Bank feeds list", "/bank-feeds", Icons.Material.Filled.AllInclusive),
             Item("Bank feed detail", "/bank-feeds/detail", Icons.Material.Filled.Visibility),
             Item("Bank transactions list", "/bank-transactions", Icons.Material.Filled.AllInclusive),
+            Item("Company bank activity", "/bank-transactions/activity", Icons.Material.Filled.Hub),
             Item("Bank transaction operations", "/bank-transactions/detail", Icons.Material.Filled.Edit),
             Item("Bank transaction explanations list", "/bank-transaction-explanations", Icons.Material.Filled.AllInclusive),
             Item("Bank transaction explanation CRUD", "/bank-transaction-explanations/detail", Icons.Material.Filled.Edit)),

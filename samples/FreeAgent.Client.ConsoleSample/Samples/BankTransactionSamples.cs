@@ -11,6 +11,40 @@ namespace FreeAgent.Client.ConsoleSample.Samples;
 [ConsoleSamples(Category = "Bank transactions")]
 internal sealed class BankTransactionSamples(SampleContext context) : IConsoleSampleProvider
 {
+    [ConsoleSample(Name = "Load company bank activity (one account)")]
+    [SuppressMessage("Style", "IDE0051:Remove unused private members", Justification = "Invoked via reflection by ConsoleSample attribute.")]
+    private async Task LoadCompanyBankActivityAsync(CancellationToken cancellationToken)
+    {
+        var bankAccountId = await GetFirstBankAccountIdAsync(cancellationToken);
+        if (bankAccountId is null)
+        {
+            return;
+        }
+
+        var activity = await context.Client.BankTransactions.LoadCompanyBankActivityAsync(
+            new CompanyBankActivityLoadOptions
+            {
+                BankAccountIds = [bankAccountId.Value],
+                Sections = CompanyBankActivitySections.All,
+            },
+            cancellationToken);
+
+        SampleOutput.WriteHeader($"Company bank activity for account {bankAccountId}");
+        SampleOutput.WriteField("Accounts", activity.BankAccounts.Count.ToString(CultureInfo.InvariantCulture));
+        SampleOutput.WriteField("Transactions", activity.BankTransactions.Count.ToString(CultureInfo.InvariantCulture));
+        SampleOutput.WriteField("Explanations", activity.BankTransactionExplanations.Count.ToString(CultureInfo.InvariantCulture));
+
+        if (activity.BankTransactions.Count > 0)
+        {
+            var first = activity.BankTransactions[0];
+            {
+                SampleOutput.WriteField(
+                    "First transaction",
+                    $"{first.DatedOn:yyyy-MM-dd} {first.Amount} {first.Description}");
+            }
+        }
+    }
+
     [ConsoleSample(Name = "List bank transactions")]
     [SuppressMessage("Style", "IDE0051:Remove unused private members", Justification = "Invoked via reflection by ConsoleSample attribute.")]
     private async Task ListBankTransactionsAsync(CancellationToken cancellationToken)

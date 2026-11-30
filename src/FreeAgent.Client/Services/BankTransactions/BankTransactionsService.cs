@@ -3,6 +3,8 @@ using System.Net.Http.Headers;
 using FreeAgent.Client;
 using FreeAgent.Client.Infrastructure.Http;
 using FreeAgent.Client.Infrastructure.Serialization;
+using FreeAgent.Client.Services.BankAccounts;
+using FreeAgent.Client.Services.BankTransactionExplanations;
 namespace FreeAgent.Client.Services.BankTransactions;
 
 /// <summary>
@@ -215,6 +217,127 @@ public sealed class BankTransactionsService
     }
 
     /// <summary>
+    /// Loads company-wide bank activity by orchestrating bank accounts, transactions, and explanations.
+    /// </summary>
+    /// <param name="options">Load scope, filters, and section flags.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>
+    /// Separate collections of existing resource models. Fails when any requested account or section errors;
+    /// does not return partial results.
+    /// </returns>
+    /// <remarks>
+    /// <para>
+    /// HTTP cost: one <c>GET /v2/bank_accounts</c> (or one GET per explicit account id), one paginated
+    /// <c>GET /v2/bank_transactions</c> walk per account when transactions are requested, and one unpaginated
+    /// <c>GET /v2/bank_transaction_explanations</c> per account when the explanation list is required.
+    /// </para>
+    /// <para>
+    /// Listing all accounts includes hidden accounts unless <see cref="CompanyBankActivityLoadOptions.BankAccountIds"/>
+    /// restricts the set. See <c>docs/explanation/company-bank-activity.md</c> for field semantics.
+    /// </para>
+    /// </remarks>
+    public async Task<CompanyBankActivity> LoadCompanyBankActivityAsync(
+        CompanyBankActivityLoadOptions? options = null,
+        CancellationToken cancellationToken = default)
+    {
+        options ??= new CompanyBankActivityLoadOptions();
+        var sections = options.Sections;
+
+        if (sections == CompanyBankActivitySections.None)
+        {
+            return new CompanyBankActivity();
+        }
+
+        var loadAccounts = sections.HasFlag(CompanyBankActivitySections.Accounts);
+        var loadTransactions = sections.HasFlag(CompanyBankActivitySections.Transactions);
+        var loadExplanations = sections.HasFlag(CompanyBankActivitySections.Explanations);
+
+        if (!loadAccounts && !loadTransactions && !loadExplanations)
+        {
+            return new CompanyBankActivity();
+        }
+
+        var accountsService = new BankAccountsService(_requestClient);
+        var explanationsService = new BankTransactionExplanationsService(_requestClient);
+
+        var bankAccounts = await ResolveBankAccountsForActivityAsync(
+            accountsService,
+            options.BankAccountIds,
+            cancellationToken).ConfigureAwait(false);
+
+        var resultAccounts = loadAccounts ? new List<BankAccount>(bankAccounts) : [];
+        var transactions = new List<BankTransaction>();
+        var explanations = new List<BankTransactionExplanation>();
+
+        foreach (var account in bankAccounts)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            var accountId = account.ResourceId;
+            List<BankTransaction>? accountTransactions = null;
+
+            if (loadTransactions)
+            {
+                accountTransactions = new List<BankTransaction>();
+                await foreach (var transaction in ListAutoPagingAsync(
+                                   perPage: 100,
+                                   bankAccountId: accountId,
+                                   view: options.View,
+                                   fromDate: options.FromDate,
+                                   toDate: options.ToDate,
+                                   updatedSince: options.UpdatedSince,
+                                   cancellationToken: cancellationToken).ConfigureAwait(false))
+                {
+                    accountTransactions.Add(transaction);
+                    transactions.Add(transaction);
+                }
+            }
+
+            if (loadExplanations)
+            {
+                IReadOnlyList<BankTransactionExplanation> accountExplanations;
+                if (loadTransactions && accountTransactions is not null)
+                {
+                    accountExplanations = CompanyBankActivityExplanationPolicy.ShouldFetchExplanationList(accountTransactions)
+                        ? await explanationsService.ListAsync(
+                            bankAccountId: accountId,
+                            fromDate: options.FromDate,
+                            toDate: options.ToDate,
+                            updatedSince: options.UpdatedSince,
+                            cancellationToken: cancellationToken).ConfigureAwait(false)
+                        : CompanyBankActivityExplanationPolicy.CollectNestedExplanations(accountTransactions);
+
+                    if (options.View is not null)
+                    {
+                        var loadedIds = accountTransactions.Select(static transaction => transaction.ResourceId).ToHashSet();
+                        accountExplanations = CompanyBankActivityExplanationPolicy.FilterToLoadedTransactions(
+                            accountExplanations,
+                            loadedIds);
+                    }
+                }
+                else
+                {
+                    accountExplanations = await explanationsService.ListAsync(
+                        bankAccountId: accountId,
+                        fromDate: options.FromDate,
+                        toDate: options.ToDate,
+                        updatedSince: options.UpdatedSince,
+                        cancellationToken: cancellationToken).ConfigureAwait(false);
+                }
+
+                explanations.AddRange(accountExplanations);
+            }
+        }
+
+        return new CompanyBankActivity
+        {
+            BankAccounts = resultAccounts,
+            BankTransactions = transactions,
+            BankTransactionExplanations = explanations,
+        };
+    }
+
+    /// <summary>
     /// Uploads a bank statement as an array of transactions.
     /// </summary>
     /// <param name="request">Statement lines.</param>
@@ -282,6 +405,25 @@ public sealed class BankTransactionsService
         return FreeAgentQueryStringBuilder.BuildEndpoint(
             "bank_transactions/statement",
             [new KeyValuePair<string, string>("bank_account", ResolveRequiredBankAccount(bankAccount, bankAccountId))]);
+    }
+
+    private static async Task<IReadOnlyList<BankAccount>> ResolveBankAccountsForActivityAsync(
+        BankAccountsService accountsService,
+        IReadOnlyList<long>? bankAccountIds,
+        CancellationToken cancellationToken)
+    {
+        if (bankAccountIds is { Count: > 0 })
+        {
+            var accounts = new List<BankAccount>(bankAccountIds.Count);
+            foreach (var id in bankAccountIds)
+            {
+                accounts.Add(await accountsService.GetBankAccountAsync(id, cancellationToken).ConfigureAwait(false));
+            }
+
+            return accounts;
+        }
+
+        return await accountsService.ListAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
     private string ResolveRequiredBankAccount(BankAccountReference? bankAccount, long? bankAccountId)
