@@ -51,7 +51,6 @@ internal static class TurpinverseQuoteMapper
     private static EstimateItem ToEstimateItem(TurpinverseQuoteLine line, int position)
     {
         var (salesTaxRate, salesTaxStatus) = MapTax(line.TaxRateId);
-
         return new EstimateItem
         {
             Position = position,

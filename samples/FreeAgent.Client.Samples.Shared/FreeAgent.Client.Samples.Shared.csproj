@@ -11,6 +11,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="FreeAgent.Client.Tests" />
     <InternalsVisibleTo Include="FreeAgent.Client.BlazorSample" />
+    <InternalsVisibleTo Include="FreeAgent.Client.ConsoleSample" />
   </ItemGroup>
 
   <ItemGroup>

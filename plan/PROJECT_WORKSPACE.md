@@ -2,7 +2,7 @@
 
 **Status:** Tracked in GitHub issue [#223](https://github.com/markheydon/freeagent-dotnet/issues/223)  
 **Primary fixture:** Sandbox *Palmer Identity Vault* - screenshots and notes under [`plan/FreeAgent Project Example/`](FreeAgent%20Project%20Example/) (project id `50651` in URLs at time of capture)  
-**Turpinverse:** Does not yet seed an equivalent fully populated project; see [Turpinverse and sandbox data gaps](../docs/contributing/smoke-and-test-limitations.md#turpinverse-and-sandbox-data-gaps).
+**Turpinverse:** Canon 1.10.0 seeding includes bills, expenses, and project-rebill bank explanations on anchor projects, but not every Palmer tab total or rebill combination. Permanent gaps (stock, recurring invoices, full workspace parity) are listed under [Turpinverse seeding and permanent shortfalls](../docs/contributing/smoke-and-test-limitations.md#turpinverse-seeding-canon-1100-and-permanent-shortfalls).
 
 ## Problem statement
 

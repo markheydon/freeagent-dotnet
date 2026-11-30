@@ -26,7 +26,7 @@ internal static class TurpinverseBillMapper
             dueOn = datedOn;
         }
 
-        return new Bill
+        var result = new Bill
         {
             ContactId = contactId,
             ProjectId = projectId,
@@ -35,10 +35,21 @@ internal static class TurpinverseBillMapper
             DueOn = dueOn,
             Currency = ParseCurrency(bill.Currency),
             Comments = bill.Notes,
+            IsPaidByHirePurchase = bill.IsPaidByHirePurchase,
             BillItems = bill.Lines
                 .Select(line => ToBillItem(line, categoryNominalCode, lineProjectIds))
                 .ToList()
         };
+
+        var headerRebill = TurpinverseRebillSupport.TryLiftBillHeaderRebill(bill, lineProjectIds);
+        if (headerRebill is { } rebill)
+        {
+            result.RebillType = rebill.Type;
+            result.RebillFactor = rebill.Factor;
+            result.RebillToProjectId = rebill.RebillToProjectId;
+        }
+
+        return result;
     }
 
     public static string BuildReference(string billId) =>

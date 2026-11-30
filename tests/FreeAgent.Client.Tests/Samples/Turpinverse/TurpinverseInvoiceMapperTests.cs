@@ -42,7 +42,8 @@ public class TurpinverseInvoiceMapperTests
             },
             contactId: 1,
             projectId: null,
-            minimumDocumentDate: MinimumDate);
+            minimumDocumentDate: MinimumDate,
+            lineProjectIds: new Dictionary<string, long?>(StringComparer.Ordinal));
 
         Assert.Equal(MinimumDate, invoice.DatedOn);
         Assert.Equal(MinimumDate, invoice.DueOn);

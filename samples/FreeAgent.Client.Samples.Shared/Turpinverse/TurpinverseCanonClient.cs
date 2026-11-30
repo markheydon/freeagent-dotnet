@@ -38,6 +38,33 @@ public sealed class TurpinverseCanonClient
         _jsonCache.Clear();
     }
 
+    /// <summary>
+    /// Loads a binary file from the canon tree (for example <c>fixtures/receipt.png</c>).
+    /// </summary>
+    public async Task<byte[]> LoadBytesAsync(string fileName, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
+
+        var url = BuildGitHubRawUrl(fileName);
+        try
+        {
+            using var response = await _httpClient.GetAsync(url, cancellationToken).ConfigureAwait(false);
+            if (!response.IsSuccessStatusCode)
+            {
+                throw CreateFetchException(
+                    fileName,
+                    url,
+                    $"GitHub returned {(int)response.StatusCode} {response.StatusCode}.");
+            }
+
+            return await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            throw CreateFetchException(fileName, url, "Could not reach GitHub.", ex);
+        }
+    }
+
     private async Task<string> LoadRawJsonAsync(string fileName, CancellationToken cancellationToken)
     {
         var cacheKey = BuildCacheKey(fileName);

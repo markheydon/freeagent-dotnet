@@ -127,10 +127,17 @@ if (runOptions.SeedTurpinverse)
 
     if (!seedResult.Succeeded)
     {
-        return 1;
+        if (runOptions.RunAll)
+        {
+            Console.Error.WriteLine(
+                "Turpinverse seed reported failures; continuing to --run-all (shared sandbox integration harness).");
+        }
+        else
+        {
+            return 1;
+        }
     }
-
-    if (!runOptions.RunAll)
+    else if (!runOptions.RunAll)
     {
         return 0;
     }

@@ -20,8 +20,17 @@ public class TurpinverseSeedOrchestratorTests
             Microsoft.Extensions.Options.Options.Create(new TurpinverseCanonOptions()));
         var contactCatalog = new TurpinverseContactCatalog(canonClient);
         var projectCatalog = new TurpinverseProjectCatalog(canonClient);
-        var taskSeeder = new TurpinverseTaskSeeder(projectCatalog);
+        var taskCatalog = new TurpinverseProjectTaskCatalog(canonClient);
+        var noteCatalog = new TurpinverseAccountingNoteCatalog(canonClient);
+        var timeslipCatalog = new TurpinverseCanonTimeslipCatalog(canonClient);
+        var expenseCatalog = new TurpinverseExpenseCatalog(canonClient);
+        var priceListCatalog = new TurpinversePriceListItemCatalog(canonClient);
+        var reconciliationCatalog = new TurpinverseCreditNoteReconciliationCatalog(canonClient);
+        var bankAccountCatalog = new TurpinverseCanonBankAccountCatalog(canonClient);
+        var bankExplanationCatalog = new TurpinverseBankTransactionExplanationCatalog(canonClient);
         var companyDates = new TurpinverseCompanyDates();
+        var taskSeeder = new TurpinverseTaskSeeder(taskCatalog, projectCatalog);
+        var bankAccountSeeder = new TurpinverseBankAccountSeeder(bankAccountCatalog);
 
         var invoiceCatalog = new TurpinverseInvoiceCatalog(canonClient);
         var quoteCatalog = new TurpinverseQuoteCatalog(canonClient);
@@ -33,12 +42,21 @@ public class TurpinverseSeedOrchestratorTests
                 canonClient,
                 contactCatalog,
                 projectCatalog,
+                taskCatalog,
+                noteCatalog,
+                timeslipCatalog,
+                expenseCatalog,
+                priceListCatalog,
+                reconciliationCatalog,
+                bankAccountCatalog,
+                bankExplanationCatalog,
                 invoiceCatalog,
                 quoteCatalog,
                 creditNoteCatalog,
                 billCatalog),
             new TurpinverseContactSeeder(contactCatalog),
             new TurpinverseProjectSeeder(projectCatalog, contactCatalog),
+            new TurpinversePriceListItemSeeder(priceListCatalog),
             taskSeeder,
             new TurpinverseInvoiceSeeder(
                 invoiceCatalog,
@@ -54,13 +72,17 @@ public class TurpinverseSeedOrchestratorTests
                 creditNoteCatalog,
                 contactCatalog,
                 companyDates),
+            new TurpinverseCreditNoteReconciliationSeeder(reconciliationCatalog, companyDates),
             new TurpinverseBillSeeder(
                 billCatalog,
                 contactCatalog,
                 projectCatalog,
                 companyDates),
-            new TurpinverseNoteSeeder(contactCatalog, projectCatalog),
-            new TurpinverseTimeslipSeeder(taskSeeder));
+            new TurpinverseExpenseSeeder(expenseCatalog, canonClient, companyDates),
+            new TurpinverseNoteSeeder(noteCatalog, contactCatalog, projectCatalog),
+            new TurpinverseTimeslipSeeder(timeslipCatalog, taskCatalog, companyDates),
+            bankAccountSeeder,
+            new TurpinverseBankTransactionExplanationSeeder(bankExplanationCatalog, bankAccountSeeder, companyDates));
     }
 }
 

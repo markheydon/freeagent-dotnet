@@ -21,11 +21,11 @@ public class TurpinverseSeedModelsTests
     {
         var stages = TurpinverseSeedStageOrder.All;
 
-        Assert.Equal(9, stages.Count);
+        Assert.Equal(14, stages.Count);
         Assert.Equal(TurpinverseSeedStage.Contacts, stages[0]);
         Assert.Equal(TurpinverseSeedStage.Projects, stages[1]);
-        Assert.Equal(TurpinverseSeedStage.Tasks, stages[2]);
-        Assert.Equal(TurpinverseSeedStage.Timeslips, stages[^1]);
+        Assert.Equal(TurpinverseSeedStage.PriceListItems, stages[2]);
+        Assert.Equal(TurpinverseSeedStage.BankTransactionExplanations, stages[^1]);
     }
 
     [Fact]
@@ -38,7 +38,7 @@ public class TurpinverseSeedModelsTests
         var result = new TurpinverseSeedRunResult(stages, TimeSpan.FromSeconds(1));
 
         Assert.True(result.Succeeded);
-        Assert.Equal(9, result.TotalCreated);
+        Assert.Equal(14, result.TotalCreated);
         Assert.Equal(0, result.TotalUpdated);
         Assert.Equal(0, result.TotalFailures);
     }

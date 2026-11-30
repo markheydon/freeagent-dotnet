@@ -187,7 +187,7 @@ The sample app provides developer tooling pages under **Developer Tools** in the
 
 | Route | Purpose |
 |-------|---------|
-| `/developer/turpinverse-seed` | Bulk seed all Turpinverse canon data (contacts through timeslips) in dependency order. Sandbox-only. |
+| `/developer/turpinverse-seed` | Bulk seed Turpinverse canon 1.10.0 (contacts through bank transaction explanations) in dependency order. Sandbox-only. |
 | `/sandbox/rate-limit-test` | Live rate-limit diagnostics against `GET /v2/company`. Sandbox-only. |
 
 ### Turpinverse bulk seed
@@ -196,7 +196,7 @@ The sample app provides developer tooling pages under **Developer Tools** in the
 - **Purpose:** One-click sandbox population before probe pages or console `--run-all` smoke.
 - **Sandbox-only:** Restricted to sandbox OAuth sessions, matching the console `--seed-turpinverse` guard.
 - **Idempotent upsert:** Matches existing records by stable keys; does not delete stale sandbox data.
-- **Payroll gap:** Turpinverse does not seed RTI payroll (periods, payslips, or liability payments). The payroll API is read-only except mark-as-paid/unpaid. For console smoke on `Mark previous liability payment paid then unpaid`, run at least two pay periods with payslips in the sandbox UI first. See [Smoke and test limitations](../docs/contributing/smoke-and-test-limitations.md).
+- **Payroll gap:** Turpinverse has no payroll canon JSON; follow the upstream [payroll playbook](https://github.com/markheydon/turpinverse/blob/203561d1696f/docs/freeagent-payroll-playbook.md). For console smoke on `Mark previous liability payment paid then unpaid`, file at least two pay periods with payslips in the sandbox UI first. See [Smoke and test limitations](../docs/contributing/smoke-and-test-limitations.md#turpinverse-seeding-canon-1100-and-permanent-shortfalls).
 
 Per-resource CRUD probe pages still expose individual Turpinverse seed buttons for targeted runs.
 

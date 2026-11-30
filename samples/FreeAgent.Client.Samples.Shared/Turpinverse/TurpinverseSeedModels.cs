@@ -11,13 +11,18 @@ public enum TurpinverseSeedStage
 {
     Contacts,
     Projects,
+    PriceListItems,
     Tasks,
     Invoices,
     Estimates,
     CreditNotes,
+    CreditNoteReconciliations,
     Bills,
+    Expenses,
     Notes,
     Timeslips,
+    BankAccounts,
+    BankTransactionExplanations,
 }
 
 /// <summary>
@@ -30,13 +35,18 @@ public static class TurpinverseSeedStageOrder
     [
         TurpinverseSeedStage.Contacts,
         TurpinverseSeedStage.Projects,
+        TurpinverseSeedStage.PriceListItems,
         TurpinverseSeedStage.Tasks,
         TurpinverseSeedStage.Invoices,
         TurpinverseSeedStage.Estimates,
         TurpinverseSeedStage.CreditNotes,
+        TurpinverseSeedStage.CreditNoteReconciliations,
         TurpinverseSeedStage.Bills,
+        TurpinverseSeedStage.Expenses,
         TurpinverseSeedStage.Notes,
         TurpinverseSeedStage.Timeslips,
+        TurpinverseSeedStage.BankAccounts,
+        TurpinverseSeedStage.BankTransactionExplanations,
     ];
 }
 
