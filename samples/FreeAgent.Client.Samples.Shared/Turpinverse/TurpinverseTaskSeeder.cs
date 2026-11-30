@@ -42,6 +42,8 @@ public sealed class TurpinverseTaskSeeder
 
         await _taskCatalog.EnsureLoadedAsync(refreshCanon, cancellationToken).ConfigureAwait(false);
         await _projectCatalog.EnsureLoadedAsync(refreshCanon, cancellationToken).ConfigureAwait(false);
+        var projectsByReference = await TurpinverseProjectResolution.LoadProjectsByContractReferenceAsync(client, cancellationToken);
+        var tasksByProjectId = new Dictionary<long, Dictionary<string, ProjectTask>>();
 
         var created = new List<ProjectTask>();
         var updated = new List<ProjectTask>();
@@ -53,7 +55,12 @@ public sealed class TurpinverseTaskSeeder
 
             try
             {
-                var result = await UpsertCanonTaskAsync(client, canonTask, cancellationToken);
+                var result = await UpsertCanonTaskAsync(
+                    client,
+                    canonTask,
+                    cancellationToken,
+                    projectsByReference,
+                    tasksByProjectId);
                 if (result.Action == TaskSeedAction.Created)
                 {
                     created.Add(result.ProjectTask);
@@ -77,12 +84,20 @@ public sealed class TurpinverseTaskSeeder
     private static async Task<TurpinverseTaskSeedResult> UpsertCanonTaskAsync(
         FreeAgentClient client,
         TurpinverseProjectTask canonTask,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Dictionary<string, Project>? projectsByReference = null,
+        Dictionary<long, Dictionary<string, ProjectTask>>? tasksByProjectId = null)
     {
+        projectsByReference ??= await TurpinverseProjectResolution.LoadProjectsByContractReferenceAsync(client, cancellationToken);
         var contractReference = TurpinverseProjectMapper.BuildContractReference(canonTask.ProjectId);
-        var project = await ResolveProjectByContractReferenceAsync(client, contractReference, cancellationToken);
+        if (!projectsByReference.TryGetValue(contractReference, out var project))
+        {
+            throw new InvalidOperationException(
+                $"No FreeAgent project exists for contract reference '{contractReference}'. Seed projects first.");
+        }
+
         var taskName = BuildTaskName(canonTask.TaskId);
-        return await UpsertTaskAsync(client, project, canonTask, taskName, cancellationToken);
+        return await UpsertTaskAsync(client, project, canonTask, taskName, cancellationToken, tasksByProjectId);
     }
 
     private static async Task<TurpinverseTaskSeedResult> UpsertTaskAsync(
@@ -90,10 +105,15 @@ public sealed class TurpinverseTaskSeeder
         Project project,
         TurpinverseProjectTask canonTask,
         string taskName,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Dictionary<long, Dictionary<string, ProjectTask>>? tasksByProjectId = null)
     {
         var projectId = project.GetResourceId();
-        var existingTasks = await LoadTasksByNameForProjectAsync(client, projectId, cancellationToken);
+        var existingTasks = await GetOrLoadTasksByNameForProjectAsync(
+            client,
+            projectId,
+            tasksByProjectId,
+            cancellationToken);
         var desired = new ProjectTask
         {
             Name = taskName,
@@ -108,6 +128,7 @@ public sealed class TurpinverseTaskSeeder
         if (!existingTasks.TryGetValue(taskName, out var existingMatch))
         {
             var created = await client.ProjectTasks.CreateProjectTaskAsync(projectId, desired, cancellationToken);
+            existingTasks[taskName] = created;
             return new TurpinverseTaskSeedResult(created, TaskSeedAction.Created);
         }
 
@@ -119,6 +140,7 @@ public sealed class TurpinverseTaskSeeder
         current.BillingRate = desired.BillingRate;
         current.BillingPeriod = desired.BillingPeriod;
         var updated = await client.ProjectTasks.UpdateProjectTaskAsync(taskId, current, cancellationToken);
+        existingTasks[taskName] = updated;
         return new TurpinverseTaskSeedResult(updated, TaskSeedAction.Updated);
     }
 
@@ -127,19 +149,21 @@ public sealed class TurpinverseTaskSeeder
             ? ProjectTaskStatus.Completed
             : ProjectTaskStatus.Active;
 
-    private static async Task<Project> ResolveProjectByContractReferenceAsync(
+    private static async Task<Dictionary<string, ProjectTask>> GetOrLoadTasksByNameForProjectAsync(
         FreeAgentClient client,
-        string contractReference,
+        long projectId,
+        Dictionary<long, Dictionary<string, ProjectTask>>? tasksByProjectId,
         CancellationToken cancellationToken)
     {
-        var projects = await TurpinverseProjectResolution.LoadProjectsByContractReferenceAsync(client, cancellationToken);
-        if (!projects.TryGetValue(contractReference, out var project))
+        if (tasksByProjectId is not null
+            && tasksByProjectId.TryGetValue(projectId, out var cached))
         {
-            throw new InvalidOperationException(
-                $"No FreeAgent project exists for contract reference '{contractReference}'. Seed projects first.");
+            return cached;
         }
 
-        return project;
+        var loaded = await LoadTasksByNameForProjectAsync(client, projectId, cancellationToken);
+        tasksByProjectId?[projectId] = loaded;
+        return loaded;
     }
 
     private static async Task<Dictionary<string, ProjectTask>> LoadTasksByNameForProjectAsync(

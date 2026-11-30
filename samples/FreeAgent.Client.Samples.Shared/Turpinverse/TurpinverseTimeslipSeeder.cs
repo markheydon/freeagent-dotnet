@@ -48,6 +48,15 @@ public sealed class TurpinverseTimeslipSeeder
 
         await _timeslipCatalog.EnsureLoadedAsync(refreshCanon, cancellationToken).ConfigureAwait(false);
         await _taskCatalog.EnsureLoadedAsync(refreshCanon, cancellationToken).ConfigureAwait(false);
+        var projectsByReference = await TurpinverseProjectResolution.LoadProjectsByContractReferenceAsync(client, cancellationToken);
+        var minimumDate = await _companyDates.GetMinimumDocumentDateAsync(client, cancellationToken);
+        var currentUser = await client.Users.GetCurrentUserAsync(cancellationToken);
+        if (!currentUser.TryGetResourceId(out var currentUserId))
+        {
+            throw new InvalidOperationException("Could not parse the current user ID.");
+        }
+
+        var tasksByProjectId = new Dictionary<long, Dictionary<string, ProjectTask>>();
 
         var created = new List<Timeslip>();
         var updated = new List<Timeslip>();
@@ -59,7 +68,14 @@ public sealed class TurpinverseTimeslipSeeder
 
             try
             {
-                var result = await UpsertCanonTimeslipAsync(client, canon, cancellationToken);
+                var result = await UpsertCanonTimeslipAsync(
+                    client,
+                    canon,
+                    cancellationToken,
+                    projectsByReference,
+                    minimumDate,
+                    currentUserId,
+                    tasksByProjectId);
                 if (result.Action == TimeslipSeedAction.Created)
                 {
                     created.Add(result.Timeslip);
@@ -83,23 +99,32 @@ public sealed class TurpinverseTimeslipSeeder
     private async Task<TurpinverseTimeslipSeedResult> UpsertCanonTimeslipAsync(
         FreeAgentClient client,
         TurpinverseCanonTimeslip canon,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Dictionary<string, Project>? projectsByReference = null,
+        DateOnly? minimumDate = null,
+        long? currentUserId = null,
+        Dictionary<long, Dictionary<string, ProjectTask>>? tasksByProjectId = null)
     {
-        var minimumDate = await _companyDates.GetMinimumDocumentDateAsync(client, cancellationToken);
+        var effectiveMinimumDate = minimumDate
+            ?? await _companyDates.GetMinimumDocumentDateAsync(client, cancellationToken);
         var datedOn = TurpinverseSalesDateSupport.ClampToMinimum(
             TurpinverseSalesDateSupport.ParseCanonDate(canon.WorkDate, nameof(canon.WorkDate)),
-            minimumDate);
+            effectiveMinimumDate);
 
-        var projects = await TurpinverseProjectResolution.LoadProjectsByContractReferenceAsync(client, cancellationToken);
+        projectsByReference ??= await TurpinverseProjectResolution.LoadProjectsByContractReferenceAsync(client, cancellationToken);
         var contractReference = TurpinverseProjectMapper.BuildContractReference(canon.ProjectId);
-        if (!projects.TryGetValue(contractReference, out var project))
+        if (!projectsByReference.TryGetValue(contractReference, out var project))
         {
             throw new InvalidOperationException($"No FreeAgent project for '{canon.ProjectId}'.");
         }
 
         var projectId = project.GetResourceId();
         var taskName = TurpinverseTaskSeeder.BuildTaskName(canon.TaskId);
-        var projectTasks = await LoadTurpinverseTasksForProjectAsync(client, projectId, cancellationToken);
+        var projectTasks = await GetOrLoadTurpinverseTasksForProjectAsync(
+            client,
+            projectId,
+            tasksByProjectId,
+            cancellationToken);
         if (!projectTasks.TryGetValue(taskName, out var task))
         {
             throw new InvalidOperationException($"No FreeAgent task '{taskName}'. Seed tasks first.");
@@ -110,10 +135,18 @@ public sealed class TurpinverseTimeslipSeeder
             throw new InvalidOperationException($"Could not parse task id for '{taskName}'.");
         }
 
-        var currentUser = await client.Users.GetCurrentUserAsync(cancellationToken);
-        if (!currentUser.TryGetResourceId(out var userId))
+        long userId;
+        if (currentUserId is { } resolvedUserId)
         {
-            throw new InvalidOperationException("Could not parse the current user ID.");
+            userId = resolvedUserId;
+        }
+        else
+        {
+            var currentUser = await client.Users.GetCurrentUserAsync(cancellationToken);
+            if (!currentUser.TryGetResourceId(out userId))
+            {
+                throw new InvalidOperationException("Could not parse the current user ID.");
+            }
         }
 
         var comment = BuildComment(canon.TimeslipId);
@@ -172,6 +205,23 @@ public sealed class TurpinverseTimeslipSeeder
         return page.Items.FirstOrDefault(timeslip =>
             timeslip.ProjectTaskId == projectTaskId
             && string.Equals(timeslip.Comment, comment, StringComparison.Ordinal));
+    }
+
+    private static async Task<Dictionary<string, ProjectTask>> GetOrLoadTurpinverseTasksForProjectAsync(
+        FreeAgentClient client,
+        long projectId,
+        Dictionary<long, Dictionary<string, ProjectTask>>? tasksByProjectId,
+        CancellationToken cancellationToken)
+    {
+        if (tasksByProjectId is not null
+            && tasksByProjectId.TryGetValue(projectId, out var cached))
+        {
+            return cached;
+        }
+
+        var loaded = await LoadTurpinverseTasksForProjectAsync(client, projectId, cancellationToken);
+        tasksByProjectId?[projectId] = loaded;
+        return loaded;
     }
 
     private static async Task<Dictionary<string, ProjectTask>> LoadTurpinverseTasksForProjectAsync(

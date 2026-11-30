@@ -43,6 +43,8 @@ public sealed class TurpinverseQuoteSeeder
 
         await EnsureCanonLoadedAsync(refreshCanon, cancellationToken).ConfigureAwait(false);
         var existingEstimates = await LoadExistingEstimatesByReferenceAsync(client, cancellationToken);
+        var projectsByReference = await TurpinverseProjectResolution.LoadProjectsByContractReferenceAsync(client, cancellationToken);
+        var minimumDocumentDate = await _companyDates.GetMinimumDocumentDateAsync(client, cancellationToken);
         var created = new List<Estimate>();
         var updated = new List<Estimate>();
         var failures = new List<TurpinverseQuoteSeedFailure>();
@@ -57,7 +59,9 @@ public sealed class TurpinverseQuoteSeeder
                     client,
                     quote,
                     cancellationToken,
-                    existingEstimates);
+                    existingEstimates,
+                    projectsByReference,
+                    minimumDocumentDate);
 
                 if (result.Action == QuoteSeedAction.Created)
                 {
@@ -91,20 +95,20 @@ public sealed class TurpinverseQuoteSeeder
         FreeAgentClient client,
         TurpinverseQuote quote,
         CancellationToken cancellationToken,
-        Dictionary<string, Estimate>? existingEstimates = null)
+        Dictionary<string, Estimate>? existingEstimates = null,
+        Dictionary<string, Project>? projectsByReference = null,
+        DateOnly? minimumDocumentDate = null)
     {
         var contactId = await ResolveOrganisationContactIdAsync(client, quote.AccountId, cancellationToken);
-        var projectsByReference = await TurpinverseProjectResolution.LoadProjectsByContractReferenceAsync(client, cancellationToken);
-        var lineProjectIds = TurpinverseProjectResolution.BuildLineProjectIds(
-            quote.Lines.Select(static line => line.ProjectId).Append(quote.ProjectId),
-            projectsByReference);
+        projectsByReference ??= await TurpinverseProjectResolution.LoadProjectsByContractReferenceAsync(client, cancellationToken);
         var projectId = TurpinverseProjectResolution.ResolveHeaderOrLineProjectId(
             quote.ProjectId,
             quote.Lines.Select(static line => line.ProjectId),
             projectsByReference);
-        var minimumDocumentDate = await _companyDates.GetMinimumDocumentDateAsync(client, cancellationToken);
+        var effectiveMinimumDocumentDate = minimumDocumentDate
+            ?? await _companyDates.GetMinimumDocumentDateAsync(client, cancellationToken);
         var desired = TurpinverseQuoteMapper.ToFreeAgentEstimate(
-            quote, contactId, projectId, minimumDocumentDate);
+            quote, contactId, projectId, effectiveMinimumDocumentDate);
         var reference = TurpinverseQuoteMapper.BuildReference(quote.QuoteId);
 
         existingEstimates ??= await LoadExistingEstimatesByReferenceAsync(client, cancellationToken);

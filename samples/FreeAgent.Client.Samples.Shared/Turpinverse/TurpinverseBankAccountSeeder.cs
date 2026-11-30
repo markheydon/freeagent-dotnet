@@ -38,8 +38,7 @@ public sealed class TurpinverseBankAccountSeeder
             try
             {
                 var displayName = $"{canon.Name} {CanonAccountNamePrefix}{canon.BankAccountId}";
-                if (!existingByName.TryGetValue(displayName, out var account)
-                    && !existingByName.TryGetValue(canon.Name, out account))
+                if (!existingByName.TryGetValue(displayName, out var account))
                 {
                     account = await client.BankAccounts.CreateStandardBankAccountAsync(
                         CreateStandardBankAccountRequest.Create(
