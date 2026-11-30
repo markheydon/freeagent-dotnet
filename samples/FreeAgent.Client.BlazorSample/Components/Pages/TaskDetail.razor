@@ -173,7 +173,7 @@
         await RunOperationAsync(
             async client =>
             {
-                var result = await TurpinverseTaskSeeder.CreateBlackBessGeneralTaskAsync(client);
+                var result = await TurpinverseTaskSeeder.CreateBlackBessProbeTaskAsync(client);
                 _task = result.ProjectTask;
                 if (_task.TryGetResourceId(out var assignedId))
                 {

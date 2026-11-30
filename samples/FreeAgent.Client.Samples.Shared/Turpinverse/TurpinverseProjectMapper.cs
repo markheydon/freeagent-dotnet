@@ -21,7 +21,7 @@ internal static class TurpinverseProjectMapper
             Budget = 0m,
             BudgetUnits = ProjectBudgetUnits.Hours,
             HoursPerDay = 8m,
-            NormalBillingRate = 0m,
+            NormalBillingRate = project.BillingRatePerHour ?? 0m,
             BillingPeriod = ProjectBillingPeriod.Hour,
             UsesProjectInvoiceSequence = false,
             IncludeUnbilledTimeInProfitability = true,

@@ -11,7 +11,7 @@
     <EndpointProbeHeader SectionKicker="Developer tooling"
                          Title="Turpinverse bulk seed"
                          CallUnderTest="TurpinverseSeedOrchestrator.SeedAllAsync(...)"
-                         Description="Seeds contacts, projects, tasks, sales documents, notes, and timeslips from upstream Turpinverse canon in dependency order. Idempotent upserts use stable keys such as email, contract reference, and turpinverse: references."
+                         Description="Seeds Turpinverse canon 1.10.0 from GitHub in dependency order (contacts through bank transaction explanations). Idempotent upserts use stable keys such as email, contract reference, price list code, and turpinverse: references."
                          EndpointPath="Multiple /v2 endpoints"
                          DocsUrl="https://turpinverse.uk/" />
 
@@ -43,7 +43,7 @@
                     <MudText Typo="Typo.h6">Seed workflow</MudText>
 
                     <MudText Typo="Typo.body2" Class="hero-copy">
-                        Runs all supported Turpinverse seeders in order: contacts, projects, tasks, invoices, estimates, credit notes, notes, and timeslips.
+                        Runs all supported Turpinverse seeders in order: contacts, projects, price list items, tasks, sales documents, reconciliations, bills, expenses, notes, timeslips, bank accounts, and bank explanations.
                         Per-resource probe pages still expose individual seed buttons for targeted runs.
                     </MudText>
 
@@ -201,13 +201,18 @@
     {
         TurpinverseSeedStage.Contacts => "Contacts",
         TurpinverseSeedStage.Projects => "Projects",
+        TurpinverseSeedStage.PriceListItems => "Price list items",
         TurpinverseSeedStage.Tasks => "Tasks",
         TurpinverseSeedStage.Invoices => "Invoices",
         TurpinverseSeedStage.Estimates => "Estimates",
         TurpinverseSeedStage.CreditNotes => "Credit notes",
+        TurpinverseSeedStage.CreditNoteReconciliations => "Credit note reconciliations",
         TurpinverseSeedStage.Bills => "Bills",
+        TurpinverseSeedStage.Expenses => "Expenses",
         TurpinverseSeedStage.Notes => "Notes",
         TurpinverseSeedStage.Timeslips => "Timeslips",
+        TurpinverseSeedStage.BankAccounts => "Bank accounts",
+        TurpinverseSeedStage.BankTransactionExplanations => "Bank explanations",
         _ => stage.ToString(),
     };
 }

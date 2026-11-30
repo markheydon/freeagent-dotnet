@@ -141,7 +141,7 @@ Turpinverse canon is pinned by commit SHA in the console sample `appsettings.jso
 
 The seed step adds many API calls before smoke (list + upsert per canon item, with 600 ms pacing). The job timeout is 25 minutes, which should remain sufficient; watch the first CI run after enabling seed.
 
-Canon `Paid` invoices are seeded as sent/open only; recording bank payments is out of scope for the Turpinverse fixtures.
+Canon `Paid` invoice states are seeded as sent/open where the API requires it; bank receipt for paid invoices is seeded only where canon includes a matching bank transaction explanation (for example invoice receipt explanations). See [Smoke and test limitations](smoke-and-test-limitations.md#turpinverse-seeding-canon-1100-and-permanent-shortfalls).
 
 If FreeAgent returns a new refresh token during that exchange, update the `FREEAGENT_REFRESH_TOKEN` repository secret manually (GitHub Actions cannot rotate secrets with the default `GITHUB_TOKEN`).
 

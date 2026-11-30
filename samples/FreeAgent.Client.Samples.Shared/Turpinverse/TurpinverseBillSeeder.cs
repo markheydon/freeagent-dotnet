@@ -253,6 +253,10 @@ public sealed class TurpinverseBillSeeder
     {
         current.ContactId = desired.ContactId;
         current.ProjectId = desired.ProjectId;
+        current.IsPaidByHirePurchase = desired.IsPaidByHirePurchase;
+        current.RebillType = desired.RebillType;
+        current.RebillFactor = desired.RebillFactor;
+        current.RebillToProjectId = desired.RebillToProjectId;
         current.Reference = desired.Reference;
         current.DatedOn = desired.DatedOn;
         current.DueOn = desired.DueOn;

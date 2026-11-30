@@ -31,7 +31,8 @@ public class TurpinverseQuoteMapperTests
             },
             contactId: 1,
             projectId: null,
-            minimumDocumentDate: MinimumDate);
+            minimumDocumentDate: MinimumDate,
+            lineProjectIds: new Dictionary<string, long?>(StringComparer.Ordinal));
 
         Assert.Equal(MinimumDate, estimate.DatedOn);
     }

@@ -11,7 +11,8 @@ internal static class TurpinverseInvoiceMapper
         TurpinverseInvoice invoice,
         long contactId,
         long? projectId,
-        DateOnly minimumDocumentDate)
+        DateOnly minimumDocumentDate,
+        IReadOnlyDictionary<string, long?> lineProjectIds)
     {
         ArgumentNullException.ThrowIfNull(invoice);
 
@@ -36,7 +37,7 @@ internal static class TurpinverseInvoiceMapper
             SendReminderEmails = false,
             SendThankYouEmails = false,
             InvoiceItems = invoice.Lines
-                .Select(static (line, index) => ToInvoiceItem(line, index + 1))
+                .Select((line, index) => ToInvoiceItem(line, index + 1, lineProjectIds))
                 .ToList()
         };
     }
@@ -56,9 +57,18 @@ internal static class TurpinverseInvoiceMapper
     public static bool ShouldMarkAsCancelled(string status) =>
         string.Equals(status, "Void", StringComparison.OrdinalIgnoreCase);
 
-    private static InvoiceItem ToInvoiceItem(TurpinverseInvoiceLine line, int position)
+    private static InvoiceItem ToInvoiceItem(
+        TurpinverseInvoiceLine line,
+        int position,
+        IReadOnlyDictionary<string, long?> lineProjectIds)
     {
         var (salesTaxRate, salesTaxStatus) = MapTax(line.TaxRateId);
+        long? projectId = null;
+        if (!string.IsNullOrWhiteSpace(line.ProjectId)
+            && lineProjectIds.TryGetValue(line.ProjectId, out var resolvedProjectId))
+        {
+            projectId = resolvedProjectId;
+        }
 
         return new InvoiceItem
         {
@@ -68,7 +78,8 @@ internal static class TurpinverseInvoiceMapper
             Quantity = line.Quantity,
             Price = line.UnitPrice,
             SalesTaxRate = salesTaxRate,
-            SalesTaxStatus = salesTaxStatus
+            SalesTaxStatus = salesTaxStatus,
+            ProjectId = projectId
         };
     }
 

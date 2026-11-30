@@ -179,7 +179,7 @@ On any platform, if the local listener cannot start (port in use, permissions, r
 
 ## 4. Seed Turpinverse canon data
 
-Use `--seed-turpinverse` to populate your sandbox with the full Turpinverse fixture set (contacts, projects, tasks, invoices, estimates, credit notes, notes, and timeslips) in dependency order. Seeding is **idempotent**: existing records are matched by stable keys (email, contract reference, `turpinverse:` references) and updated when canon changes.
+Use `--seed-turpinverse` to populate your sandbox with Turpinverse canon 1.10.0 (contacts, projects, price list items, tasks, sales documents, credit note reconciliations, bills, expenses, notes, timeslips, bank accounts, and bank transaction explanations) in dependency order. Seeding is **idempotent**: existing records are matched by stable keys (email, contract reference, price list `code`, receipt reference, `turpinverse:` prefixes) and updated when canon changes. Permanent consumer-side gaps (stock, recurring invoices, payroll JSON, and similar) are documented in [Smoke and test limitations](../../docs/contributing/smoke-and-test-limitations.md#turpinverse-seeding-canon-1100-and-permanent-shortfalls).
 
 **Sandbox only** - the flag refuses to run when `FREEAGENT_ENVIRONMENT` is not `Sandbox`, matching the `--run-all` write guard.
 

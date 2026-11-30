@@ -1,20 +1,26 @@
 using FreeAgent.Client;
+
 namespace FreeAgent.Client.Samples.Shared.Turpinverse;
 
 /// <summary>
-/// Seeds FreeAgent notes on Turpinverse contacts and projects for probe coverage.
+/// Seeds FreeAgent notes from Turpinverse <c>notes.json</c> accounting canon.
 /// </summary>
 public sealed class TurpinverseNoteSeeder
 {
     public const string NoteContentPrefix = "turpinverse:";
 
+    public const string Note001ContactOrganisationId = "turpin-enterprises";
+
+    private readonly TurpinverseAccountingNoteCatalog _noteCatalog;
     private readonly TurpinverseContactCatalog _contactCatalog;
     private readonly TurpinverseProjectCatalog _projectCatalog;
 
     public TurpinverseNoteSeeder(
+        TurpinverseAccountingNoteCatalog noteCatalog,
         TurpinverseContactCatalog contactCatalog,
         TurpinverseProjectCatalog projectCatalog)
     {
+        _noteCatalog = noteCatalog ?? throw new ArgumentNullException(nameof(noteCatalog));
         _contactCatalog = contactCatalog ?? throw new ArgumentNullException(nameof(contactCatalog));
         _projectCatalog = projectCatalog ?? throw new ArgumentNullException(nameof(projectCatalog));
     }
@@ -25,11 +31,9 @@ public sealed class TurpinverseNoteSeeder
     {
         ArgumentNullException.ThrowIfNull(client);
 
-        await _contactCatalog.EnsureLoadedAsync(forceRefresh: true, cancellationToken).ConfigureAwait(false);
-        var contact = await ResolveTurpinEnterprisesContactAsync(client, cancellationToken);
-        var content = BuildContactNoteContent();
-
-        return await UpsertContactNoteAsync(client, contact, content, cancellationToken);
+        await _noteCatalog.EnsureLoadedAsync(forceRefresh: true, cancellationToken).ConfigureAwait(false);
+        var note = _noteCatalog.Items.First(n => n.NoteId == "note-001");
+        return await UpsertCanonNoteAsync(client, note, cancellationToken);
     }
 
     public async Task<TurpinverseNoteSeedResult> UpsertBlackBessProjectNoteAsync(
@@ -38,42 +42,92 @@ public sealed class TurpinverseNoteSeeder
     {
         ArgumentNullException.ThrowIfNull(client);
 
-        await _projectCatalog.EnsureLoadedAsync(forceRefresh: true, cancellationToken).ConfigureAwait(false);
-        var project = await ResolveProjectByContractReferenceAsync(
-            client,
-            TurpinverseProjectMapper.BuildContractReference(TurpinverseProjectCatalog.BlackBessRouteOptimiserProjectId),
-            cancellationToken);
-        var content = BuildProjectNoteContent(TurpinverseProjectCatalog.BlackBessRouteOptimiserProjectId);
-
-        return await UpsertProjectNoteAsync(client, project, content, cancellationToken);
+        await _noteCatalog.EnsureLoadedAsync(forceRefresh: true, cancellationToken).ConfigureAwait(false);
+        var note = _noteCatalog.Items.First(n => n.ProjectId == TurpinverseProjectCatalog.BlackBessRouteOptimiserProjectId);
+        return await UpsertCanonNoteAsync(client, note, cancellationToken);
     }
 
-    private static string BuildContactNoteContent() =>
-        $"{NoteContentPrefix} Turpin Enterprises follow-up - canon contact note for SDK probe coverage.";
-
-    private static string BuildProjectNoteContent(string projectId) =>
-        $"{NoteContentPrefix} {projectId} - project status note for SDK probe coverage.";
-
-    private async Task<Contact> ResolveTurpinEnterprisesContactAsync(
+    public async Task<TurpinverseNoteBulkSeedResult> CreateAllTurpinverseNotesAsync(
         FreeAgentClient client,
+        bool refreshCanon = true,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(client);
+
+        await _noteCatalog.EnsureLoadedAsync(refreshCanon, cancellationToken).ConfigureAwait(false);
+        await _contactCatalog.EnsureLoadedAsync(refreshCanon, cancellationToken).ConfigureAwait(false);
+        await _projectCatalog.EnsureLoadedAsync(refreshCanon, cancellationToken).ConfigureAwait(false);
+
+        var created = new List<Note>();
+        var updated = new List<Note>();
+        var failures = new List<TurpinverseNoteSeedFailure>();
+
+        foreach (var note in _noteCatalog.Items)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            try
+            {
+                var result = await UpsertCanonNoteAsync(client, note, cancellationToken);
+                if (result.Action == NoteSeedAction.Created)
+                {
+                    created.Add(result.Note);
+                }
+                else
+                {
+                    updated.Add(result.Note);
+                }
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or FreeAgentApiException)
+            {
+                failures.Add(new TurpinverseNoteSeedFailure(note.NoteId, ex.Message));
+            }
+        }
+
+        return new TurpinverseNoteBulkSeedResult(created, updated, failures);
+    }
+
+    public static string BuildNoteContent(TurpinverseCanonNote note) =>
+        $"{NoteContentPrefix}{note.NoteId}: {note.Body}";
+
+    private async Task<TurpinverseNoteSeedResult> UpsertCanonNoteAsync(
+        FreeAgentClient client,
+        TurpinverseCanonNote note,
         CancellationToken cancellationToken)
     {
-        var page = await client.Contacts.ListAsync(perPage: 100, cancellationToken: cancellationToken);
-        var organisation = _contactCatalog.TurpinEnterprises;
-        var desiredEmail = TurpinverseContactMapper.ResolveUpsertEmail(organisation, _contactCatalog.PersonasById);
+        var content = BuildNoteContent(note);
 
-        var match = page.Items.FirstOrDefault(contact =>
-            string.Equals(contact.Email, desiredEmail, StringComparison.OrdinalIgnoreCase)) ?? throw new InvalidOperationException(
-                "Turpin Enterprises contact was not found in FreeAgent. Seed contacts first.");
-        return match;
+        if (!string.IsNullOrWhiteSpace(note.ProjectId))
+        {
+            var contractReference = TurpinverseProjectMapper.BuildContractReference(note.ProjectId);
+            var project = await ResolveProjectByContractReferenceAsync(client, contractReference, cancellationToken);
+            return await UpsertProjectNoteAsync(client, project, content, note.NoteId, cancellationToken);
+        }
+
+        if (!string.IsNullOrWhiteSpace(note.ContactId))
+        {
+            var organisationId = ResolveContactNoteOrganisationId(note);
+            var contactId = await TurpinverseOrganisationContactResolution.ResolveContactIdAsync(
+                client, _contactCatalog, organisationId, cancellationToken);
+            var contact = await client.Contacts.GetContactAsync(contactId, cancellationToken);
+            return await UpsertContactNoteAsync(client, contact, content, note.NoteId, cancellationToken);
+        }
+
+        throw new InvalidOperationException($"Canon note '{note.NoteId}' has neither projectId nor contactId.");
     }
+
+    internal static string ResolveContactNoteOrganisationId(TurpinverseCanonNote note) =>
+        note.NoteId == "note-001"
+            ? Note001ContactOrganisationId
+            : throw new InvalidOperationException(
+                $"Contact note '{note.NoteId}' requires an explicit organisation mapping in the seeder.");
 
     private static async Task<Project> ResolveProjectByContractReferenceAsync(
         FreeAgentClient client,
         string contractReference,
         CancellationToken cancellationToken)
     {
-        var projects = await LoadTurpinverseProjectsAsync(client, cancellationToken);
+        var projects = await TurpinverseProjectResolution.LoadProjectsByContractReferenceAsync(client, cancellationToken);
         if (!projects.TryGetValue(contractReference, out var project))
         {
             throw new InvalidOperationException(
@@ -83,36 +137,16 @@ public sealed class TurpinverseNoteSeeder
         return project;
     }
 
-    private static async Task<Dictionary<string, Project>> LoadTurpinverseProjectsAsync(
-        FreeAgentClient client,
-        CancellationToken cancellationToken)
-    {
-        var projectsByReference = new Dictionary<string, Project>(StringComparer.Ordinal);
-
-        await foreach (var project in client.Projects.ListAutoPagingAsync(cancellationToken: cancellationToken))
-        {
-            if (string.IsNullOrWhiteSpace(project.ContractPoReference)
-                || !project.ContractPoReference.StartsWith(TurpinverseProjectMapper.ContractReferencePrefix, StringComparison.Ordinal))
-            {
-                continue;
-            }
-
-            projectsByReference[project.ContractPoReference] = project;
-        }
-
-        return projectsByReference;
-    }
-
     private static async Task<TurpinverseNoteSeedResult> UpsertContactNoteAsync(
         FreeAgentClient client,
         Contact contact,
         string content,
+        string noteId,
         CancellationToken cancellationToken)
     {
         var contactId = contact.GetResourceId();
         var existing = await client.Notes.ListContactNotesAsync(contactId: contactId, cancellationToken: cancellationToken);
-        var match = existing.FirstOrDefault(note =>
-            note.Content?.StartsWith(NoteContentPrefix, StringComparison.Ordinal) == true);
+        var match = existing.FirstOrDefault(n => n.Content?.StartsWith($"{NoteContentPrefix}{noteId}:", StringComparison.Ordinal) == true);
 
         if (match is not null)
         {
@@ -134,12 +168,12 @@ public sealed class TurpinverseNoteSeeder
         FreeAgentClient client,
         Project project,
         string content,
+        string noteId,
         CancellationToken cancellationToken)
     {
         var projectId = project.GetResourceId();
         var existing = await client.Notes.ListProjectNotesAsync(projectId: projectId, cancellationToken: cancellationToken);
-        var match = existing.FirstOrDefault(note =>
-            note.Content?.StartsWith(NoteContentPrefix, StringComparison.Ordinal) == true);
+        var match = existing.FirstOrDefault(n => n.Content?.StartsWith($"{NoteContentPrefix}{noteId}:", StringComparison.Ordinal) == true);
 
         if (match is not null)
         {
@@ -165,3 +199,10 @@ public enum NoteSeedAction
 }
 
 public sealed record TurpinverseNoteSeedResult(Note Note, NoteSeedAction Action);
+
+public sealed record TurpinverseNoteSeedFailure(string NoteId, string Message);
+
+public sealed record TurpinverseNoteBulkSeedResult(
+    IReadOnlyList<Note> Created,
+    IReadOnlyList<Note> Updated,
+    IReadOnlyList<TurpinverseNoteSeedFailure> Failures);

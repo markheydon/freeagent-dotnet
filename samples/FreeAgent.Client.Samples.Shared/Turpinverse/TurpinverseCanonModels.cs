@@ -66,6 +66,9 @@ public sealed class TurpinverseProject
 
     [JsonPropertyName("contactId")]
     public string? ContactId { get; set; }
+
+    [JsonPropertyName("billingRatePerHour")]
+    public decimal? BillingRatePerHour { get; set; }
 }
 
 public sealed class TurpinverseInvoice
@@ -84,6 +87,9 @@ public sealed class TurpinverseInvoice
 
     [JsonPropertyName("dealId")]
     public string? DealId { get; set; }
+
+    [JsonPropertyName("projectId")]
+    public string? ProjectId { get; set; }
 
     [JsonPropertyName("status")]
     public string Status { get; set; } = string.Empty;
@@ -165,6 +171,9 @@ public sealed class TurpinverseQuote
 
     [JsonPropertyName("dealId")]
     public string? DealId { get; set; }
+
+    [JsonPropertyName("projectId")]
+    public string? ProjectId { get; set; }
 
     [JsonPropertyName("status")]
     public string Status { get; set; } = string.Empty;
@@ -328,6 +337,9 @@ public sealed class TurpinverseBill
     [JsonPropertyName("notes")]
     public string? Notes { get; set; }
 
+    [JsonPropertyName("isPaidByHirePurchase")]
+    public bool? IsPaidByHirePurchase { get; set; }
+
     [JsonPropertyName("lines")]
     public IReadOnlyList<TurpinverseBillLine> Lines { get; set; } = [];
 }
@@ -354,4 +366,232 @@ public sealed class TurpinverseBillLine
 
     [JsonPropertyName("projectId")]
     public string? ProjectId { get; set; }
+
+    [JsonPropertyName("rebillType")]
+    public string? RebillType { get; set; }
+
+    [JsonPropertyName("rebillFactor")]
+    public decimal? RebillFactor { get; set; }
+
+    [JsonPropertyName("rebillToProjectId")]
+    public string? RebillToProjectId { get; set; }
+}
+
+public sealed class TurpinverseProjectTask
+{
+    [JsonPropertyName("taskId")]
+    public string TaskId { get; set; } = string.Empty;
+
+    [JsonPropertyName("projectId")]
+    public string ProjectId { get; set; } = string.Empty;
+
+    [JsonPropertyName("name")]
+    public string Name { get; set; } = string.Empty;
+
+    [JsonPropertyName("isBillable")]
+    public bool IsBillable { get; set; }
+
+    [JsonPropertyName("status")]
+    public string Status { get; set; } = string.Empty;
+}
+
+public sealed class TurpinverseCanonNote
+{
+    [JsonPropertyName("noteId")]
+    public string NoteId { get; set; } = string.Empty;
+
+    [JsonPropertyName("body")]
+    public string Body { get; set; } = string.Empty;
+
+    [JsonPropertyName("datedOn")]
+    public string DatedOn { get; set; } = string.Empty;
+
+    [JsonPropertyName("contactId")]
+    public string? ContactId { get; set; }
+
+    [JsonPropertyName("projectId")]
+    public string? ProjectId { get; set; }
+}
+
+public sealed class TurpinverseCanonTimeslip
+{
+    [JsonPropertyName("timeslipId")]
+    public string TimeslipId { get; set; } = string.Empty;
+
+    [JsonPropertyName("taskId")]
+    public string TaskId { get; set; } = string.Empty;
+
+    [JsonPropertyName("projectId")]
+    public string ProjectId { get; set; } = string.Empty;
+
+    [JsonPropertyName("personaId")]
+    public string PersonaId { get; set; } = string.Empty;
+
+    [JsonPropertyName("workDate")]
+    public string WorkDate { get; set; } = string.Empty;
+
+    [JsonPropertyName("hours")]
+    public decimal Hours { get; set; }
+
+    [JsonPropertyName("billable")]
+    public bool Billable { get; set; }
+
+    [JsonPropertyName("invoiceId")]
+    public string? InvoiceId { get; set; }
+}
+
+public sealed class TurpinverseExpense
+{
+    [JsonPropertyName("expenseId")]
+    public string ExpenseId { get; set; } = string.Empty;
+
+    [JsonPropertyName("personaId")]
+    public string PersonaId { get; set; } = string.Empty;
+
+    [JsonPropertyName("expenseDate")]
+    public string ExpenseDate { get; set; } = string.Empty;
+
+    [JsonPropertyName("description")]
+    public string Description { get; set; } = string.Empty;
+
+    [JsonPropertyName("amountExTax")]
+    public decimal AmountExTax { get; set; }
+
+    [JsonPropertyName("taxRateId")]
+    public string TaxRateId { get; set; } = string.Empty;
+
+    [JsonPropertyName("taxAmount")]
+    public decimal TaxAmount { get; set; }
+
+    [JsonPropertyName("total")]
+    public decimal Total { get; set; }
+
+    [JsonPropertyName("currency")]
+    public string Currency { get; set; } = string.Empty;
+
+    [JsonPropertyName("projectId")]
+    public string? ProjectId { get; set; }
+
+    [JsonPropertyName("billableToProjectId")]
+    public string? BillableToProjectId { get; set; }
+
+    [JsonPropertyName("billable")]
+    public bool Billable { get; set; }
+
+    [JsonPropertyName("markupPercent")]
+    public decimal? MarkupPercent { get; set; }
+
+    [JsonPropertyName("hasReceipt")]
+    public bool? HasReceipt { get; set; }
+
+    [JsonPropertyName("receiptFile")]
+    public string? ReceiptFile { get; set; }
+
+    [JsonPropertyName("status")]
+    public string Status { get; set; } = string.Empty;
+}
+
+public sealed class TurpinversePriceListItem
+{
+    [JsonPropertyName("priceListItemId")]
+    public string PriceListItemId { get; set; } = string.Empty;
+
+    [JsonPropertyName("code")]
+    public string Code { get; set; } = string.Empty;
+
+    [JsonPropertyName("description")]
+    public string Description { get; set; } = string.Empty;
+
+    [JsonPropertyName("price")]
+    public decimal Price { get; set; }
+
+    [JsonPropertyName("itemType")]
+    public string ItemType { get; set; } = string.Empty;
+
+    [JsonPropertyName("quantity")]
+    public decimal Quantity { get; set; }
+
+    [JsonPropertyName("vatStatus")]
+    public string VatStatus { get; set; } = string.Empty;
+
+    [JsonPropertyName("productId")]
+    public string? ProductId { get; set; }
+}
+
+public sealed class TurpinverseCreditNoteReconciliation
+{
+    [JsonPropertyName("reconciliationId")]
+    public string ReconciliationId { get; set; } = string.Empty;
+
+    [JsonPropertyName("creditNoteId")]
+    public string CreditNoteId { get; set; } = string.Empty;
+
+    [JsonPropertyName("invoiceId")]
+    public string InvoiceId { get; set; } = string.Empty;
+
+    [JsonPropertyName("grossValue")]
+    public decimal GrossValue { get; set; }
+
+    [JsonPropertyName("datedOn")]
+    public string DatedOn { get; set; } = string.Empty;
+}
+
+public sealed class TurpinverseCanonBankAccount
+{
+    [JsonPropertyName("bankAccountId")]
+    public string BankAccountId { get; set; } = string.Empty;
+
+    [JsonPropertyName("name")]
+    public string Name { get; set; } = string.Empty;
+
+    [JsonPropertyName("currency")]
+    public string Currency { get; set; } = string.Empty;
+}
+
+public sealed class TurpinverseBankTransactionExplanation
+{
+    [JsonPropertyName("explanationId")]
+    public string ExplanationId { get; set; } = string.Empty;
+
+    [JsonPropertyName("datedOn")]
+    public string DatedOn { get; set; } = string.Empty;
+
+    [JsonPropertyName("description")]
+    public string Description { get; set; } = string.Empty;
+
+    [JsonPropertyName("grossValue")]
+    public decimal GrossValue { get; set; }
+
+    [JsonPropertyName("currency")]
+    public string Currency { get; set; } = string.Empty;
+
+    [JsonPropertyName("spendCategory")]
+    public string? SpendCategory { get; set; }
+
+    [JsonPropertyName("projectId")]
+    public string? ProjectId { get; set; }
+
+    [JsonPropertyName("rebillType")]
+    public string? RebillType { get; set; }
+
+    [JsonPropertyName("rebillFactor")]
+    public decimal? RebillFactor { get; set; }
+
+    [JsonPropertyName("invoiceId")]
+    public string? InvoiceId { get; set; }
+
+    [JsonPropertyName("billId")]
+    public string? BillId { get; set; }
+
+    [JsonPropertyName("fromBankAccountId")]
+    public string? FromBankAccountId { get; set; }
+
+    [JsonPropertyName("toBankAccountId")]
+    public string? ToBankAccountId { get; set; }
+
+    [JsonPropertyName("isCapitalPurchase")]
+    public bool? IsCapitalPurchase { get; set; }
+
+    [JsonPropertyName("capitalAssetId")]
+    public string? CapitalAssetId { get; set; }
 }

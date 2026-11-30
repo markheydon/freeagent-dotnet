@@ -35,7 +35,7 @@ These gaps are not fixed by seeding alone; they need API capability, new SDK res
 | Bank feed connect or refresh | Bank-aggregator OAuth; out of SDK scope; see [bank feeds](../reference/bank-feeds.md). |
 | `ConvertEstimateToInvoiceAsync` / `ConvertToCreditNoteAsync` in smoke | Creates converted documents that are not deleted in a simple probe lifecycle; kept menu-only. |
 | `SendCreditNoteEmailAsync` on an existing credit note | Sends email for Turpinverse canon data; trial limits; no probe create/delete (unlike invoice send on a draft probe). |
-| Payroll RTI periods and payslips | Read-only API; pay runs are created in the FreeAgent UI, not via the SDK. Turpinverse cannot seed them today. |
+| Payroll RTI periods and payslips | Read-only API; pay runs are created in the FreeAgent UI, not via the SDK. Turpinverse documents a UI playbook only (no payslip JSON). |
 
 **Unit tests:** create variants for bank transaction explanations and `UpdateBankTransactionExplanationAsync` are covered in `BankTransactionExplanationsServiceTests`. Live smoke in `--run-all` exercises category, payment/refund, invoice receipt, bill payment, smart and categorised user payment, transfer, and update probes (with `SampleContext.Skip` when prerequisites are missing). Stock, capital-asset purchase and disposal, landlord property, and opening-balance explanation creates remain menu-only.
 
@@ -49,24 +49,31 @@ These gaps are not fixed by seeding alone; they need API capability, new SDK res
 - **Update current user opening mileage** - mutates the CI OAuth user even with restore.
 - Estimate and credit note **PDF** downloads - optional; invoice PDF is already in smoke.
 
-## Turpinverse and sandbox data gaps
+## Turpinverse seeding (canon 1.10.0) and permanent shortfalls
 
-Turpinverse seeds contacts, projects, tasks, sales documents, bills, notes, and timeslips. It does **not** yet provide everything smoke examples need, and seeded projects are **not** a full FreeAgent “project workspace” (Summary / Expenses tab / rebill mix). Manual sandbox fixtures (for example Palmer Identity Vault used in `plan/FreeAgent Project Example/`) are manufactured for integration testing until canon catches up. Planned Turpinverse work (not this repository’s smoke PR):
+Turpinverse bulk seed (`--seed-turpinverse`, Blazor **Developer → Turpinverse seed**) pins upstream canon by commit SHA (`Turpinverse:CanonRef`, currently `203561d1696f`). It upserts, in dependency order: contacts, projects, price list items, tasks, invoices, estimates, credit notes, credit note reconciliations, bills, expenses (including receipt attachments where canon sets `hasReceipt`), notes, timeslips, bank accounts, and bank transaction explanations (each explanation uploads a synthetic statement line because canon has no statement file).
 
-| Data needed for smoke | Current state | Suggested action |
-|----------------------|---------------|------------------|
-| **Fully populated project** (FA UI tabs: invoices, estimates, time, notes, **outgoings** with rebill/unbillable mix) | Canon seeds projects, tasks, sales docs, bills, notes, and timeslips, but not expenses, bank explanations linked to a project, or rebill-to-project / markup / price scenarios across bills, expenses, and banking. Cannot validate `ProjectWorkspace` / outgoings aggregation or Palmer parity without manual data. | Turpinverse canon + seeders: one anchor project (Palmer-equivalent) with direct `project` and `rebill_to_project` links, unbillable costs, billed vs not-yet-rebilled rows, and at least one bank explanation with project rebill. Track with [Project workspace planning](../../plan/PROJECT_WORKSPACE.md). |
-| Expenses (with optional attachment) | Not seeded | Expense seeder (user, admin category, small receipt base64). |
-| Expenses with attachments | `GetFirstAttachmentIdAsync` scans up to 500 expenses | At least one canon expense with an attachment on create. |
-| Bank transaction explanations | Not seeded | One category explanation or manual line on the company bank account. |
-| Credit note reconciliations | Not seeded | Optional canon reconciliation, or rely on create probe in `--run-all`. |
-| Price list items | Not seeded | Turpinverse canon PLI optional; console **get/update** create probe `SDK-CONSOLE-PLI` when the list is empty. |
-| Hire purchases | Not seeded | Turpinverse HP bill optional; console **get detail** and hire-purchase bill probe fetch HP before bill delete. |
-| Capital assets | Not seeded | Created via capital expenses or explanations; console **get detail with history** skips when the list is empty. |
-| Recurring invoices | API cannot create | Manual sandbox UI or accept skip on get-by-id when list is empty. |
-| Stock items | Read-only API | Manual catalogue in sandbox or accept skip on get-by-id. |
-| Bank feeds | Connection out of scope | List-only smoke; get when empty prints a message and passes. |
-| Payroll periods and payslips (RTI) | Not seeded; [payroll API](../reference/payroll.md) is read-only | Cannot upsert via Turpinverse or SDK. CI sandbox needs at least **two** pay periods with payslips (run payroll in the FreeAgent UI) before **Mark previous liability payment paid then unpaid** can run. Future Turpinverse work: documented sandbox playbook (users, profiles, two filed periods) or upstream fixture when create APIs exist. |
+Seeded projects include hourly billing rates, header and line project links on sales documents, hire-purchase bills, bill-level rebill lifted from unambiguous canon line data, Palmer-style **outgoings** via bills, expenses, and at least one project-rebill bank explanation. Seeded projects are still **not** a complete FreeAgent [project workspace](../../plan/PROJECT_WORKSPACE.md) (every tab, every rebill combination, Palmer Summary totals). Use manual fixtures (for example Palmer Identity Vault under `plan/FreeAgent Project Example/`) when you need full UI parity.
+
+The following limits are **permanent on the consumer side** (upstream canon, API constraints, or deliberate seed scope). They are not backlog items for this repository’s Turpinverse orchestrator:
+
+| Data or behaviour | Why it stays outside automated seeding |
+|-------------------|----------------------------------------|
+| `stock-items.json` | [Stock items](../reference/stock-items.md) API is read-only; opening quantity and balance need the sandbox UI or accept skip on get-by-id. |
+| `recurring-invoices.json` | [Recurring invoices](../reference/recurring-invoices.md) API is read-only. |
+| Payroll periods and payslips | No canon JSON. Follow the Turpinverse [FreeAgent payroll playbook](https://github.com/markheydon/turpinverse/blob/203561d1696f/docs/freeagent-payroll-playbook.md) (two filed periods and one unpaid liability between the previous and latest period). CI still needs UI-filed payroll before **Mark previous liability payment paid then unpaid**. |
+| `cap-002` disposal (`disposedOn`) | No disposal explanation in canon; capital assets are read-only after purchase. `bte-006` can seed purchase via bank explanation; disposal cannot. |
+| Bank statement lines | Canon explains lines only; the seeder synthesises one upload line per explanation row. |
+| Header `contactId` persona vs account | FreeAgent uses one contact per organisation; named members are not second contacts. Persona splits on the same account (Turpinverse PR #118) are expected, not seed failures. |
+| Expense and timeslip `personaId` | Employee submitter, mapped to the **current OAuth user** (not `CreateUserAsync`). Persona id is traceable in comment/description. |
+| Timeslip `invoiceId` | `billed_on_invoice` is read-only on create/update. |
+| Mixed rebill on `bill-001` | FreeAgent bill header rebill applies to every line; canon mixes rebilled and non-rebilled lines on one bill. |
+| Price-list `stockItemId` | Canon ids are not FreeAgent stock ids; not sent on create/update. |
+| Paid invoice bank receipts (general) | Out of scope except where a canon bank explanation is an invoice receipt (for example `bte-003`). No separate “mark paid” pass. |
+| Leftover synthetic tasks and persona-era contacts | Re-seed updates matching keys only; it does not delete `turpinverse:{projectId}:general` tasks or old persona-only contacts. |
+| Bank feeds | Aggregator OAuth; out of SDK scope; list-only smoke. |
+| `CreateStockBankTransactionExplanationAsync` | Needs a real stock item id (read-only catalogue). |
+| `CreateCapitalAssetDisposalBankTransactionExplanationAsync` | Needs a disposed asset (see `cap-002` above). |
 
 ## Conditional skips (account configuration)
 

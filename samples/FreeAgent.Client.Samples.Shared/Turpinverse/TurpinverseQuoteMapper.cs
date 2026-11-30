@@ -11,7 +11,8 @@ internal static class TurpinverseQuoteMapper
         TurpinverseQuote quote,
         long contactId,
         long? projectId,
-        DateOnly minimumDocumentDate)
+        DateOnly minimumDocumentDate,
+        IReadOnlyDictionary<string, long?> lineProjectIds)
     {
         ArgumentNullException.ThrowIfNull(quote);
 
@@ -29,7 +30,7 @@ internal static class TurpinverseQuoteMapper
             Currency = ParseCurrency(quote.Currency),
             Notes = BuildNotes(quote),
             EstimateItems = quote.Lines
-                .Select(static (line, index) => ToEstimateItem(line, index + 1))
+                .Select((line, index) => ToEstimateItem(line, index + 1, lineProjectIds))
                 .ToList()
         };
     }
@@ -48,10 +49,12 @@ internal static class TurpinverseQuoteMapper
             _ => EstimateStatus.Sent
         };
 
-    private static EstimateItem ToEstimateItem(TurpinverseQuoteLine line, int position)
+    private static EstimateItem ToEstimateItem(
+        TurpinverseQuoteLine line,
+        int position,
+        IReadOnlyDictionary<string, long?> lineProjectIds)
     {
         var (salesTaxRate, salesTaxStatus) = MapTax(line.TaxRateId);
-
         return new EstimateItem
         {
             Position = position,

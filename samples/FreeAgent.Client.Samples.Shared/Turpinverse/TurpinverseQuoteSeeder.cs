@@ -94,9 +94,17 @@ public sealed class TurpinverseQuoteSeeder
         Dictionary<string, Estimate>? existingEstimates = null)
     {
         var contactId = await ResolveOrganisationContactIdAsync(client, quote.AccountId, cancellationToken);
-        var projectId = await ResolveProjectIdAsync(client, quote, cancellationToken);
+        var projectsByReference = await TurpinverseProjectResolution.LoadProjectsByContractReferenceAsync(client, cancellationToken);
+        var lineProjectIds = TurpinverseProjectResolution.BuildLineProjectIds(
+            quote.Lines.Select(static line => line.ProjectId).Append(quote.ProjectId),
+            projectsByReference);
+        var projectId = TurpinverseProjectResolution.ResolveHeaderOrLineProjectId(
+            quote.ProjectId,
+            quote.Lines.Select(static line => line.ProjectId),
+            projectsByReference);
         var minimumDocumentDate = await _companyDates.GetMinimumDocumentDateAsync(client, cancellationToken);
-        var desired = TurpinverseQuoteMapper.ToFreeAgentEstimate(quote, contactId, projectId, minimumDocumentDate);
+        var desired = TurpinverseQuoteMapper.ToFreeAgentEstimate(
+            quote, contactId, projectId, minimumDocumentDate, lineProjectIds);
         var reference = TurpinverseQuoteMapper.BuildReference(quote.QuoteId);
 
         existingEstimates ??= await LoadExistingEstimatesByReferenceAsync(client, cancellationToken);
@@ -140,31 +148,6 @@ public sealed class TurpinverseQuoteSeeder
         }
 
         return contact.ResourceId;
-    }
-
-    private static async Task<long?> ResolveProjectIdAsync(
-        FreeAgentClient client,
-        TurpinverseQuote quote,
-        CancellationToken cancellationToken)
-    {
-        var turpinverseProjectId = quote.Lines
-            .Select(static line => line.ProjectId)
-            .FirstOrDefault(static id => !string.IsNullOrWhiteSpace(id));
-
-        if (string.IsNullOrWhiteSpace(turpinverseProjectId))
-        {
-            return null;
-        }
-
-        var contractReference = TurpinverseProjectMapper.BuildContractReference(turpinverseProjectId);
-        var projectsByReference = await LoadExistingProjectsByContractReferenceAsync(client, cancellationToken);
-        if (!projectsByReference.TryGetValue(contractReference, out var project))
-        {
-            throw new InvalidOperationException(
-                $"No FreeAgent project exists for Turpinverse project '{turpinverseProjectId}'. Seed projects first from Project CRUD.");
-        }
-
-        return project.ResourceId;
     }
 
     private static async Task<Dictionary<string, Estimate>> LoadExistingEstimatesByReferenceAsync(
