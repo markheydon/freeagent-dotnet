@@ -72,6 +72,13 @@ Shared rules:
 - Update the example catalogue in [`samples/FreeAgent.Client.ConsoleSample/README.md`](samples/FreeAgent.Client.ConsoleSample/README.md).
 - Use existing providers such as `ProjectTaskSamples.cs` and `ProjectSamples.cs` as reference implementations.
 
+### Live sandbox smoke (agents)
+
+- For SDK or sample changes under `src/`, `samples/`, or `scripts/ci/`, run **local category smoke** before opening a pull request: `--run-all` with the relevant `--category` value(s). See [Local category smoke](docs/contributing/ci-sandbox-smoke.md#local-category-smoke).
+- If sandbox OAuth credentials or a refresh token are not already configured locally, stop and give the human that section. Do not paste secrets into chat, commit them, or treat missing credentials as a pass.
+- The pull request **Console Sample Smoke** check is the merge gate. Do not set `FREEAGENT_BATCH_SKIP_SMOKE`, shrink the [`scripts/ci/smoke-category-map.txt`](scripts/ci/smoke-category-map.txt), or edit workflow path filters to avoid smoke for files you changed.
+- When adding a new SDK resource, add matching rows to `scripts/ci/smoke-category-map.txt` in the same change.
+
 ## Skills
 
 Project skills live in `.agents/skills/`. Read the matching `SKILL.md` when the task matches its description.

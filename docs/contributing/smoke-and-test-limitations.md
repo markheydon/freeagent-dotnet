@@ -22,7 +22,7 @@ For how CI smoke runs, see [CI sandbox smoke](ci-sandbox-smoke.md). For which ex
 
 ## Shared sandbox and the integration harness
 
-The console **`--run-all` batch is the repository’s live SDK integration harness**, not a check that the connected sandbox still matches pristine Turpinverse canon only. GitHub Actions runs `dotnet … --seed-turpinverse --run-all` after unit tests; the same executable is used for local smoke.
+The console **`--run-all` batch is the repository’s live SDK integration harness**, not a check that the connected sandbox still matches pristine Turpinverse canon only. GitHub Actions runs scoped console smoke on eligible pull requests (`--run-all` with one or more `--category` flags), full `--run-all` on pushes to `main`, and `--seed-turpinverse --run-all` on the weekly schedule and when Turpinverse seeder code changes; the same executable is used for local smoke.
 
 The CI sandbox is **shared**: Turpinverse seeding is an **idempotent upsert** (stable keys such as `turpinverse:` references and organisation emails), not a wipe. Anyone with access may change data in the FreeAgent product UI, so the harness must not assume a particular global account state.
 

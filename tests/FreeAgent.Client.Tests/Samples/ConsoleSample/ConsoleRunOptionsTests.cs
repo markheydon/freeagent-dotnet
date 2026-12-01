@@ -11,7 +11,7 @@ public class ConsoleRunOptionsTests
         var options = ConsoleRunOptions.Parse(["--run-all"]);
 
         Assert.True(options.RunAll);
-        Assert.Null(options.CategoryFilter);
+        Assert.Empty(options.CategoryFilters);
     }
 
     [Fact]
@@ -29,7 +29,17 @@ public class ConsoleRunOptionsTests
         var options = ConsoleRunOptions.Parse(["--run-all", "--category", "Contacts"]);
 
         Assert.True(options.RunAll);
-        Assert.Equal("Contacts", options.CategoryFilter);
+        Assert.Equal(["Contacts"], options.CategoryFilters);
+    }
+
+    [Fact]
+    public void Parse_MultipleCategoriesWithRunAll_SetsAllCategoryFilters()
+    {
+        var options = ConsoleRunOptions.Parse(
+            ["--run-all", "--category", "Contacts", "--category", "Invoices"]);
+
+        Assert.True(options.RunAll);
+        Assert.Equal(["Contacts", "Invoices"], options.CategoryFilters);
     }
 
     [Fact]

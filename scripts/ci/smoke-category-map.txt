@@ -1,0 +1,221 @@
+# Path prefix to console sample category (longest match wins). See resolve-smoke-scope.sh.
+# Format: path_prefix|Category display name
+src/FreeAgent.Client/Services/BankTransactionExplanations/|Bank transaction explanations
+src/FreeAgent.Client/Models/BankTransactionExplanations/|Bank transaction explanations
+samples/FreeAgent.Client.ConsoleSample/Samples/BankTransactionExplanationSamples.cs|Bank transaction explanations
+samples/FreeAgent.Client.BlazorSample/Components/Pages/BankTransactionExplanation|Bank transaction explanations
+samples/FreeAgent.Client.BlazorSample/Components/Pages/BankTransactionExplanations|Bank transaction explanations
+src/FreeAgent.Client/Services/CapitalAssetTypes/|Capital asset types
+src/FreeAgent.Client/Models/CapitalAssetTypes/|Capital asset types
+samples/FreeAgent.Client.ConsoleSample/Samples/CapitalAssetTypeSamples.cs|Capital asset types
+samples/FreeAgent.Client.BlazorSample/Components/Pages/CapitalAssetType|Capital asset types
+samples/FreeAgent.Client.BlazorSample/Components/Pages/CapitalAssetTypes|Capital asset types
+src/FreeAgent.Client/Services/CreditNoteReconciliations/|Credit note reconciliations
+src/FreeAgent.Client/Models/CreditNoteReconciliations/|Credit note reconciliations
+samples/FreeAgent.Client.ConsoleSample/Samples/CreditNoteReconciliationSamples.cs|Credit note reconciliations
+samples/FreeAgent.Client.BlazorSample/Components/Pages/CreditNoteReconciliation|Credit note reconciliations
+samples/FreeAgent.Client.BlazorSample/Components/Pages/CreditNoteReconciliations|Credit note reconciliations
+src/FreeAgent.Client/Services/BankTransactions/|Bank transactions
+src/FreeAgent.Client/Models/BankTransactions/|Bank transactions
+samples/FreeAgent.Client.ConsoleSample/Samples/BankTransactionSamples.cs|Bank transactions
+samples/FreeAgent.Client.BlazorSample/Components/Pages/BankTransaction|Bank transactions
+samples/FreeAgent.Client.BlazorSample/Components/Pages/BankTransactions|Bank transactions
+src/FreeAgent.Client/Services/CorporationTaxReturns/|Corporation tax returns
+src/FreeAgent.Client/Models/CorporationTaxReturns/|Corporation tax returns
+samples/FreeAgent.Client.ConsoleSample/Samples/CorporationTaxReturnsSamples.cs|Corporation tax returns
+samples/FreeAgent.Client.BlazorSample/Components/Pages/CorporationTaxReturn|Corporation tax returns
+samples/FreeAgent.Client.BlazorSample/Components/Pages/CorporationTaxReturns|Corporation tax returns
+src/FreeAgent.Client/Services/FinalAccountsReports/|Final accounts reports
+src/FreeAgent.Client/Models/FinalAccountsReports/|Final accounts reports
+samples/FreeAgent.Client.ConsoleSample/Samples/FinalAccountsReportsSamples.cs|Final accounts reports
+samples/FreeAgent.Client.BlazorSample/Components/Pages/FinalAccountsReport|Final accounts reports
+samples/FreeAgent.Client.BlazorSample/Components/Pages/FinalAccountsReports|Final accounts reports
+src/FreeAgent.Client/Services/IncomeTaxReturns/|Income tax returns
+src/FreeAgent.Client/Models/IncomeTaxReturns/|Income tax returns
+samples/FreeAgent.Client.ConsoleSample/Samples/IncomeTaxReturnsSamples.cs|Income tax returns
+samples/FreeAgent.Client.BlazorSample/Components/Pages/IncomeTaxReturn|Income tax returns
+samples/FreeAgent.Client.BlazorSample/Components/Pages/IncomeTaxReturns|Income tax returns
+src/FreeAgent.Client/Services/RecurringInvoices/|Recurring invoices
+src/FreeAgent.Client/Models/RecurringInvoices/|Recurring invoices
+samples/FreeAgent.Client.ConsoleSample/Samples/RecurringInvoiceSamples.cs|Recurring invoices
+samples/FreeAgent.Client.BlazorSample/Components/Pages/RecurringInvoice|Recurring invoices
+samples/FreeAgent.Client.BlazorSample/Components/Pages/RecurringInvoices|Recurring invoices
+src/FreeAgent.Client/Services/SalesTaxPeriods/|Sales tax periods
+src/FreeAgent.Client/Models/SalesTaxPeriods/|Sales tax periods
+samples/FreeAgent.Client.ConsoleSample/Samples/SalesTaxPeriodSamples.cs|Sales tax periods
+samples/FreeAgent.Client.BlazorSample/Components/Pages/SalesTaxPeriod|Sales tax periods
+samples/FreeAgent.Client.BlazorSample/Components/Pages/SalesTaxPeriods|Sales tax periods
+src/FreeAgent.Client/Services/SelfAssessmentReturns/|Self assessment returns
+src/FreeAgent.Client/Models/SelfAssessmentReturns/|Self assessment returns
+samples/FreeAgent.Client.ConsoleSample/Samples/SelfAssessmentReturnsSamples.cs|Self assessment returns
+samples/FreeAgent.Client.BlazorSample/Components/Pages/SelfAssessmentReturn|Self assessment returns
+samples/FreeAgent.Client.BlazorSample/Components/Pages/SelfAssessmentReturns|Self assessment returns
+src/FreeAgent.Client/Models/DepreciationProfiles/|Depreciation profiles
+samples/FreeAgent.Client.ConsoleSample/Samples/DepreciationProfileSamples.cs|Depreciation profiles
+samples/FreeAgent.Client.BlazorSample/Components/Pages/DepreciationProfiles|Depreciation profiles
+src/FreeAgent.Client/Services/AccountLocks/|Account locks
+src/FreeAgent.Client/Models/AccountLocks/|Account locks
+samples/FreeAgent.Client.ConsoleSample/Samples/AccountLocksSamples.cs|Account locks
+samples/FreeAgent.Client.BlazorSample/Components/Pages/AccountLocks|Account locks
+src/FreeAgent.Client/Services/Attachments/|Attachments
+src/FreeAgent.Client/Models/Attachments/|Attachments
+samples/FreeAgent.Client.ConsoleSample/Samples/AttachmentSamples.cs|Attachments
+samples/FreeAgent.Client.BlazorSample/Components/Pages/Attachment|Attachments
+src/FreeAgent.Client/Services/BalanceSheet/|Balance sheet
+src/FreeAgent.Client/Models/BalanceSheet/|Balance sheet
+samples/FreeAgent.Client.ConsoleSample/Samples/BalanceSheetSamples.cs|Balance sheet
+samples/FreeAgent.Client.BlazorSample/Components/Pages/BalanceSheet|Balance sheet
+src/FreeAgent.Client/Services/BankAccounts/|Bank accounts
+src/FreeAgent.Client/Models/BankAccounts/|Bank accounts
+samples/FreeAgent.Client.ConsoleSample/Samples/BankAccountSamples.cs|Bank accounts
+samples/FreeAgent.Client.BlazorSample/Components/Pages/BankAccount|Bank accounts
+samples/FreeAgent.Client.BlazorSample/Components/Pages/BankAccounts|Bank accounts
+src/FreeAgent.Client/Services/BankFeeds/|Bank feeds
+src/FreeAgent.Client/Models/BankFeeds/|Bank feeds
+samples/FreeAgent.Client.ConsoleSample/Samples/BankFeedSamples.cs|Bank feeds
+samples/FreeAgent.Client.BlazorSample/Components/Pages/BankFeed|Bank feeds
+samples/FreeAgent.Client.BlazorSample/Components/Pages/BankFeeds|Bank feeds
+src/FreeAgent.Client/Services/CapitalAssets/|Capital assets
+src/FreeAgent.Client/Models/CapitalAssets/|Capital assets
+samples/FreeAgent.Client.ConsoleSample/Samples/CapitalAssetSamples.cs|Capital assets
+samples/FreeAgent.Client.BlazorSample/Components/Pages/CapitalAsset|Capital assets
+samples/FreeAgent.Client.BlazorSample/Components/Pages/CapitalAssets|Capital assets
+src/FreeAgent.Client/Services/Cashflow/|Cashflow
+src/FreeAgent.Client/Models/Cashflow/|Cashflow
+samples/FreeAgent.Client.ConsoleSample/Samples/CashflowSamples.cs|Cashflow
+samples/FreeAgent.Client.BlazorSample/Components/Pages/Cashflow|Cashflow
+src/FreeAgent.Client/Services/Categories/|Categories
+src/FreeAgent.Client/Models/Categories/|Categories
+samples/FreeAgent.Client.ConsoleSample/Samples/CategorySamples.cs|Categories
+samples/FreeAgent.Client.BlazorSample/Components/Pages/Category|Categories
+samples/FreeAgent.Client.BlazorSample/Components/Pages/Categories|Categories
+samples/FreeAgent.Client.BlazorSample/Components/Pages/BusinessCategories|Categories
+src/FreeAgent.Client/Services/CisBands/|CIS bands
+src/FreeAgent.Client/Models/CisBands/|CIS bands
+samples/FreeAgent.Client.ConsoleSample/Samples/CisBandsSamples.cs|CIS bands
+samples/FreeAgent.Client.BlazorSample/Components/Pages/CisBands|CIS bands
+src/FreeAgent.Client/Services/CisSettings/|CIS settings
+src/FreeAgent.Client/Models/CisSettings/|CIS settings
+samples/FreeAgent.Client.ConsoleSample/Samples/CisSettingsSamples.cs|CIS settings
+samples/FreeAgent.Client.BlazorSample/Components/Pages/CisSettings|CIS settings
+src/FreeAgent.Client/Services/Company/|Company
+src/FreeAgent.Client/Models/Company/|Company
+samples/FreeAgent.Client.ConsoleSample/Samples/CompanySamples.cs|Company
+samples/FreeAgent.Client.BlazorSample/Components/Pages/Company|Company
+samples/FreeAgent.Client.BlazorSample/Components/Pages/TaxTimeline|Company
+src/FreeAgent.Client/Services/Contacts/|Contacts
+src/FreeAgent.Client/Models/Contacts/|Contacts
+samples/FreeAgent.Client.ConsoleSample/Samples/ContactSamples.cs|Contacts
+samples/FreeAgent.Client.BlazorSample/Components/Pages/Contact|Contacts
+samples/FreeAgent.Client.BlazorSample/Components/Pages/Contacts|Contacts
+src/FreeAgent.Client/Services/CreditNotes/|Credit notes
+src/FreeAgent.Client/Models/CreditNotes/|Credit notes
+samples/FreeAgent.Client.ConsoleSample/Samples/CreditNoteSamples.cs|Credit notes
+samples/FreeAgent.Client.BlazorSample/Components/Pages/CreditNote|Credit notes
+samples/FreeAgent.Client.BlazorSample/Components/Pages/CreditNotes|Credit notes
+src/FreeAgent.Client/Services/EcMoss/|EC VAT MOSS
+src/FreeAgent.Client/Models/EcMoss/|EC VAT MOSS
+samples/FreeAgent.Client.ConsoleSample/Samples/EcMossSamples.cs|EC VAT MOSS
+samples/FreeAgent.Client.BlazorSample/Components/Pages/EcMoss|EC VAT MOSS
+src/FreeAgent.Client/Services/EmailAddresses/|Email addresses
+src/FreeAgent.Client/Models/EmailAddresses/|Email addresses
+samples/FreeAgent.Client.ConsoleSample/Samples/EmailAddressSamples.cs|Email addresses
+samples/FreeAgent.Client.BlazorSample/Components/Pages/EmailAddresses|Email addresses
+src/FreeAgent.Client/Services/Estimates/|Estimates
+src/FreeAgent.Client/Models/Estimates/|Estimates
+samples/FreeAgent.Client.ConsoleSample/Samples/EstimateSamples.cs|Estimates
+samples/FreeAgent.Client.BlazorSample/Components/Pages/Estimate|Estimates
+samples/FreeAgent.Client.BlazorSample/Components/Pages/Estimates|Estimates
+src/FreeAgent.Client/Services/Expenses/|Expenses
+src/FreeAgent.Client/Models/Expenses/|Expenses
+samples/FreeAgent.Client.ConsoleSample/Samples/ExpenseSamples.cs|Expenses
+samples/FreeAgent.Client.BlazorSample/Components/Pages/Expense|Expenses
+samples/FreeAgent.Client.BlazorSample/Components/Pages/Expenses|Expenses
+src/FreeAgent.Client/Services/HirePurchases/|Hire purchases
+src/FreeAgent.Client/Models/HirePurchases/|Hire purchases
+samples/FreeAgent.Client.ConsoleSample/Samples/HirePurchaseSamples.cs|Hire purchases
+samples/FreeAgent.Client.BlazorSample/Components/Pages/HirePurchase|Hire purchases
+samples/FreeAgent.Client.BlazorSample/Components/Pages/HirePurchases|Hire purchases
+src/FreeAgent.Client/Services/Invoices/|Invoices
+src/FreeAgent.Client/Models/Invoices/|Invoices
+samples/FreeAgent.Client.ConsoleSample/Samples/InvoiceSamples.cs|Invoices
+samples/FreeAgent.Client.BlazorSample/Components/Pages/Invoice|Invoices
+samples/FreeAgent.Client.BlazorSample/Components/Pages/Invoices|Invoices
+src/FreeAgent.Client/Services/JournalSets/|Journal sets
+src/FreeAgent.Client/Models/JournalSets/|Journal sets
+samples/FreeAgent.Client.ConsoleSample/Samples/JournalSetSamples.cs|Journal sets
+samples/FreeAgent.Client.BlazorSample/Components/Pages/JournalSet|Journal sets
+samples/FreeAgent.Client.BlazorSample/Components/Pages/JournalSets|Journal sets
+samples/FreeAgent.Client.ConsoleSample/Samples/LinkedResourceWriteVerificationSamples.cs|Linked resources
+src/FreeAgent.Client/Services/Notes/|Notes
+src/FreeAgent.Client/Models/Notes/|Notes
+samples/FreeAgent.Client.ConsoleSample/Samples/NoteSamples.cs|Notes
+samples/FreeAgent.Client.BlazorSample/Components/Pages/Note|Notes
+samples/FreeAgent.Client.BlazorSample/Components/Pages/Notes|Notes
+src/FreeAgent.Client/Services/Payroll/|Payroll
+src/FreeAgent.Client/Models/Payroll/|Payroll
+samples/FreeAgent.Client.ConsoleSample/Samples/PayrollSamples.cs|Payroll
+samples/FreeAgent.Client.BlazorSample/Components/Pages/Payroll|Payroll
+samples/FreeAgent.Client.BlazorSample/Components/Pages/PayrollPeriod|Payroll
+src/FreeAgent.Client/Services/PayrollProfiles/|Payroll profiles
+src/FreeAgent.Client/Models/PayrollProfiles/|Payroll profiles
+samples/FreeAgent.Client.ConsoleSample/Samples/PayrollProfileSamples.cs|Payroll profiles
+samples/FreeAgent.Client.BlazorSample/Components/Pages/PayrollProfile|Payroll profiles
+samples/FreeAgent.Client.BlazorSample/Components/Pages/PayrollProfiles|Payroll profiles
+src/FreeAgent.Client/Services/PriceListItems/|Price list items
+src/FreeAgent.Client/Models/PriceListItems/|Price list items
+samples/FreeAgent.Client.ConsoleSample/Samples/PriceListItemSamples.cs|Price list items
+samples/FreeAgent.Client.BlazorSample/Components/Pages/PriceListItem|Price list items
+samples/FreeAgent.Client.BlazorSample/Components/Pages/PriceListItems|Price list items
+src/FreeAgent.Client/Services/ProfitAndLoss/|Profit and loss
+src/FreeAgent.Client/Models/ProfitAndLoss/|Profit and loss
+samples/FreeAgent.Client.ConsoleSample/Samples/ProfitAndLossSamples.cs|Profit and loss
+samples/FreeAgent.Client.BlazorSample/Components/Pages/ProfitAndLoss|Profit and loss
+src/FreeAgent.Client/Services/Projects/|Projects
+src/FreeAgent.Client/Models/Projects/|Projects
+samples/FreeAgent.Client.ConsoleSample/Samples/ProjectSamples.cs|Projects
+samples/FreeAgent.Client.BlazorSample/Components/Pages/Project|Projects
+samples/FreeAgent.Client.BlazorSample/Components/Pages/Projects|Projects
+src/FreeAgent.Client/Services/Properties/|Properties
+src/FreeAgent.Client/Models/Properties/|Properties
+samples/FreeAgent.Client.ConsoleSample/Samples/PropertiesSamples.cs|Properties
+samples/FreeAgent.Client.BlazorSample/Components/Pages/Property|Properties
+src/FreeAgent.Client/Services/Bills/|Bills
+src/FreeAgent.Client/Models/Bills/|Bills
+samples/FreeAgent.Client.ConsoleSample/Samples/BillSamples.cs|Bills
+samples/FreeAgent.Client.BlazorSample/Components/Pages/Bill|Bills
+samples/FreeAgent.Client.BlazorSample/Components/Pages/Bills|Bills
+src/FreeAgent.Client/Services/StockItems/|Stock items
+src/FreeAgent.Client/Models/StockItems/|Stock items
+samples/FreeAgent.Client.ConsoleSample/Samples/StockItemSamples.cs|Stock items
+samples/FreeAgent.Client.BlazorSample/Components/Pages/StockItem|Stock items
+samples/FreeAgent.Client.BlazorSample/Components/Pages/StockItems|Stock items
+src/FreeAgent.Client/Services/Tasks/|Tasks
+src/FreeAgent.Client/Models/Tasks/|Tasks
+samples/FreeAgent.Client.ConsoleSample/Samples/ProjectTaskSamples.cs|Tasks
+samples/FreeAgent.Client.BlazorSample/Components/Pages/Task|Tasks
+samples/FreeAgent.Client.BlazorSample/Components/Pages/Tasks|Tasks
+src/FreeAgent.Client/Services/Timeslips/|Timeslips
+src/FreeAgent.Client/Models/Timeslips/|Timeslips
+samples/FreeAgent.Client.ConsoleSample/Samples/TimeslipSamples.cs|Timeslips
+samples/FreeAgent.Client.BlazorSample/Components/Pages/Timeslip|Timeslips
+samples/FreeAgent.Client.BlazorSample/Components/Pages/Timeslips|Timeslips
+src/FreeAgent.Client/Services/Transactions/|Transactions
+src/FreeAgent.Client/Models/Transactions/|Transactions
+samples/FreeAgent.Client.ConsoleSample/Samples/TransactionSamples.cs|Transactions
+samples/FreeAgent.Client.BlazorSample/Components/Pages/Transaction|Transactions
+samples/FreeAgent.Client.BlazorSample/Components/Pages/Transactions|Transactions
+src/FreeAgent.Client/Services/TrialBalance/|Trial balance
+src/FreeAgent.Client/Models/TrialBalance/|Trial balance
+samples/FreeAgent.Client.ConsoleSample/Samples/TrialBalanceSamples.cs|Trial balance
+samples/FreeAgent.Client.BlazorSample/Components/Pages/TrialBalance|Trial balance
+src/FreeAgent.Client/Services/Users/|Users
+src/FreeAgent.Client/Models/Users/|Users
+samples/FreeAgent.Client.ConsoleSample/Samples/UserSamples.cs|Users
+samples/FreeAgent.Client.BlazorSample/Components/Pages/User|Users
+samples/FreeAgent.Client.BlazorSample/Components/Pages/Users|Users
+src/FreeAgent.Client/Services/VatReturns/|VAT returns
+src/FreeAgent.Client/Models/VatReturns/|VAT returns
+samples/FreeAgent.Client.ConsoleSample/Samples/VatReturnsSamples.cs|VAT returns
+samples/FreeAgent.Client.BlazorSample/Components/Pages/VatReturn|VAT returns
+samples/FreeAgent.Client.BlazorSample/Components/Pages/VatReturns|VAT returns
