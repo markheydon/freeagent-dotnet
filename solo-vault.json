@@ -1,0 +1,10 @@
+{
+  "vault": "kv-mheydon1973-misc",
+  "environment": {
+    "FREEAGENT_CLIENT_ID": "freeagent-sandbox-client-id",
+    "FREEAGENT_CLIENT_SECRET": "freeagent-sandbox-client-secret",
+    "FREEAGENT_REFRESH_TOKEN": "freeagent-sandbox-refresh-token",
+    "FreeAgent__ClientId": "freeagent-sandbox-client-id",
+    "FreeAgent__ClientSecret": "freeagent-sandbox-client-secret"
+  }
+}

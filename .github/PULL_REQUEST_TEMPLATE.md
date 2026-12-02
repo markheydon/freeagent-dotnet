@@ -17,6 +17,7 @@ Describe what changed and why.
 - [ ] I preserved label strategy alignment with [plan/LABEL_STRATEGY.md](plan/LABEL_STRATEGY.md)
 - [ ] `dotnet format FreeAgent.slnx --verify-no-changes` passes (or I ran `dotnet format` and committed the result)
 - [ ] `dotnet clean` → `restore` → `build -warnaserror` → `test --no-build` passes for `FreeAgent.slnx` (Release)
+- [ ] For changes under `src/`, `samples/`, or `scripts/ci/`: I updated [`scripts/ci/smoke-category-map.txt`](scripts/ci/smoke-category-map.txt) when adding a resource, and ran [local category smoke](docs/contributing/ci-sandbox-smoke.md#local-category-smoke) when sandbox credentials were available (otherwise the **Console Sample Smoke** check on the PR is the gate)
 - [ ] I removed or redacted sensitive data from examples/logs
 
 ## Related Issues

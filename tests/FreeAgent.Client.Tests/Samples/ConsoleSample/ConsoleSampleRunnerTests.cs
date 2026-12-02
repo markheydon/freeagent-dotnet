@@ -47,6 +47,20 @@ public class ConsoleSampleRunnerTests
     }
 
     [Fact]
+    public async Task RunAllAsync_UnknownCategory_ReturnsExitCodeOne()
+    {
+        var services = CreateServices(FreeAgentEnvironment.Sandbox, allowProductionWrites: false);
+
+        using var scope = services.BuildServiceProvider().CreateScope();
+        var runner = scope.ServiceProvider.GetRequiredService<ConsoleSampleRunner>();
+        var options = ConsoleRunOptions.Parse(["--run-all", "--category", "NotARealCategory"]);
+
+        var exitCode = await runner.RunAllAsync(options);
+
+        Assert.Equal(1, exitCode);
+    }
+
+    [Fact]
     public async Task RunAllAsync_Production_ThrowsBeforeRunningExamples()
     {
         var services = CreateServices(FreeAgentEnvironment.Production, allowProductionWrites: false);

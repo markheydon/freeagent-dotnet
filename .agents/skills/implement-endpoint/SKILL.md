@@ -125,6 +125,7 @@ Follow the probe-page standard documented in [`docs/contributing/sample-probe-pa
 1. Add or update `Samples/<Resource>Samples.cs` with `[ConsoleSamples]` / `[ConsoleSample]` examples (see `ProjectTaskSamples.cs`).
 2. Add any required helpers to `Samples/SampleData.cs` when examples need sandbox entities.
 3. Update the example catalogue in [`samples/FreeAgent.Client.ConsoleSample/README.md`](../../samples/FreeAgent.Client.ConsoleSample/README.md).
+4. Add rows for the resource to [`scripts/ci/smoke-category-map.txt`](../../scripts/ci/smoke-category-map.txt) (service, models, console sample file, Blazor page prefixes) so CI runs the matching `--category` on pull requests.
 
 Update [`samples/README.md`](../../samples/README.md), [`docs/reference/api-coverage.md`](../../docs/reference/api-coverage.md), and the resource reference page at [`docs/reference/<resource>.md`](../../docs/reference/) in the same change.
 
@@ -143,6 +144,14 @@ dotnet restore FreeAgent.slnx
 dotnet build FreeAgent.slnx -warnaserror --configuration Release
 dotnet test FreeAgent.slnx --no-build --configuration Release
 ```
+
+Run local category smoke for the resource when credentials are available. From the repository root, prefer Solo Vault in the Dev Container:
+
+```bash
+sv run dotnet run --project samples/FreeAgent.Client.ConsoleSample -- --run-all --category <Name>
+```
+
+If Azure CLI is not signed in, ask the human to run `az login` and retry. Without `sv`, use [Local category smoke](../../docs/contributing/ci-sandbox-smoke.md#local-category-smoke) with the human. The pull request **Console Sample Smoke** check must pass before merge.
 
 If `dotnet format --verify-no-changes` fails, run `dotnet format FreeAgent.slnx` and include the result in the same PR.
 

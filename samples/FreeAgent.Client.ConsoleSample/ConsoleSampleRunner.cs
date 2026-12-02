@@ -114,8 +114,25 @@ internal sealed class ConsoleSampleRunner
     {
         SandboxWriteGuard.EnsureRunAllAllowed(_runtime.Environment);
 
+        if (options.CategoryFilters.Count > 0)
+        {
+            var knownCategories = _entries
+                .Select(e => e.Category)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var filter in options.CategoryFilters)
+            {
+                if (!knownCategories.Contains(filter))
+                {
+                    Console.WriteLine($"Unknown console sample category '{filter}'.");
+                    return 1;
+                }
+            }
+        }
+
         var reporter = new SampleRunReporter();
-        var entries = FilterEntries(options.CategoryFilter)
+        var entries = FilterEntries(options.CategoryFilters)
             .Where(e => e.IncludeInRunAll)
             .ToList();
 
@@ -210,15 +227,15 @@ internal sealed class ConsoleSampleRunner
         return false;
     }
 
-    private IEnumerable<ConsoleSampleEntry> FilterEntries(string? categoryFilter)
+    private IEnumerable<ConsoleSampleEntry> FilterEntries(IReadOnlyList<string> categoryFilters)
     {
-        if (string.IsNullOrWhiteSpace(categoryFilter))
+        if (categoryFilters.Count == 0)
         {
             return _entries;
         }
 
-        return _entries.Where(
-            e => string.Equals(e.Category, categoryFilter, StringComparison.OrdinalIgnoreCase));
+        var allowed = new HashSet<string>(categoryFilters, StringComparer.OrdinalIgnoreCase);
+        return _entries.Where(e => allowed.Contains(e.Category));
     }
 
     private void DiscoverSamples()

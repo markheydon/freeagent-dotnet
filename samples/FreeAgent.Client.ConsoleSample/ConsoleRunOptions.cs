@@ -8,8 +8,11 @@ internal sealed class ConsoleRunOptions
     /// <summary>When <see langword="true"/>, runs every registered example without the interactive menu.</summary>
     public bool RunAll { get; init; }
 
-    /// <summary>Optional category filter for <see cref="RunAll"/> (for example <c>Contacts</c>).</summary>
-    public string? CategoryFilter { get; init; }
+    /// <summary>
+    /// Optional category filters for <see cref="RunAll"/>. When empty, every category runs.
+    /// Repeat <c>--category</c> to run more than one (for example <c>Contacts</c> and <c>Invoices</c>).
+    /// </summary>
+    public IReadOnlyList<string> CategoryFilters { get; init; } = [];
 
     /// <summary>
     /// When <see langword="true"/>, runs interactive OAuth once and prints the refresh token for CI setup.
@@ -44,7 +47,7 @@ internal sealed class ConsoleRunOptions
         var allowProductionWrites = false;
         var seedTurpinverse = false;
         var verifyLinkedResources = false;
-        string? categoryFilter = null;
+        var categoryFilters = new List<string>();
 
         for (var i = 0; i < args.Length; i++)
         {
@@ -87,11 +90,11 @@ internal sealed class ConsoleRunOptions
                     throw new InvalidOperationException("--category requires a value (for example --category Contacts).");
                 }
 
-                categoryFilter = args[++i].Trim();
+                categoryFilters.Add(args[++i].Trim());
             }
         }
 
-        if (!string.IsNullOrWhiteSpace(categoryFilter) && !runAll)
+        if (categoryFilters.Count > 0 && !runAll)
         {
             throw new InvalidOperationException("--category requires --run-all.");
         }
@@ -142,7 +145,7 @@ internal sealed class ConsoleRunOptions
             BootstrapRefreshToken = bootstrapRefreshToken,
             AllowProductionWrites = allowProductionWrites,
             SeedTurpinverse = seedTurpinverse,
-            CategoryFilter = categoryFilter,
+            CategoryFilters = categoryFilters,
             VerifyLinkedResources = verifyLinkedResources,
         };
     }

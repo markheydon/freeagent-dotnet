@@ -1,6 +1,6 @@
 # Dev Container
 
-.NET 10 on the official `mcr.microsoft.com/devcontainers/dotnet:10.0` image, with the [dotnet devcontainer feature](https://github.com/devcontainers/features/tree/main/src/dotnet) installing **.NET 8.0** side-by-side so `dotnet test` can run both `net8.0` and `net10.0`. Also includes GitHub CLI, [dev-agent-tools](https://github.com/markheydon/devcontainer-features) (`rg`, `fd`, `jq`, and similar), and Cursor CLI.
+.NET 10 on the official `mcr.microsoft.com/devcontainers/dotnet:10.0` image, with the [dotnet devcontainer feature](https://github.com/devcontainers/features/tree/main/src/dotnet) installing **.NET 8.0** side-by-side so `dotnet test` can run both `net8.0` and `net10.0`. Also includes GitHub CLI, **Azure CLI**, [dev-agent-tools](https://github.com/markheydon/devcontainer-features) (`rg`, `fd`, `jq`, and similar), **Solo Vault** (`sv`), and Cursor CLI.
 
 ## Target frameworks
 
@@ -10,6 +10,17 @@ dotnet test FreeAgent.slnx -c Release
 ```
 
 CI and release use the same dual-target validation. See [docs/contributing-setup.md](../docs/contributing-setup.md).
+
+## Sandbox smoke credentials (Solo Vault)
+
+Live [local category smoke](../docs/contributing/ci-sandbox-smoke.md#dev-container-with-solo-vault-preferred-for-coding-agents) uses **Solo Vault** and [`solo-vault.json`](../solo-vault.json) at the repository root. From the repo root:
+
+```bash
+az account show   # if this fails, run az login
+sv run dotnet run --project samples/FreeAgent.Client.ConsoleSample -- --run-all --category Contacts
+```
+
+`sv` fetches sandbox OAuth values from Azure Key Vault; you need `az login` and permission to read that vault. Coding agents should ask you to sign in rather than requesting secret values in chat. Contributors without vault access use [manual credentials](../docs/contributing/ci-sandbox-smoke.md#manual-credentials-without-solo-vault) instead.
 
 ## Host secrets (optional)
 
