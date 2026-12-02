@@ -90,7 +90,7 @@ The Blazor sample requires .NET 10 and FreeAgent OAuth credentials. See [samples
 
 ## CI sandbox smoke
 
-To enable live API smoke on `main`, configure GitHub Actions secrets using [CI sandbox smoke](contributing/ci-sandbox-smoke.md). Eligible pull requests run scoped category smoke; `main` runs the full `--run-all` catalogue. Local setup for agents and contributors is [Local category smoke](contributing/ci-sandbox-smoke.md#local-category-smoke).
+To enable live API smoke on `main`, configure GitHub Actions secrets using [CI sandbox smoke](contributing/ci-sandbox-smoke.md). Eligible pull requests run scoped category smoke; `main` runs the full `--run-all` catalogue. In the Dev Container, local category smoke typically uses `sv run` with [`solo-vault.json`](../solo-vault.json) after `az login` ([Solo Vault setup](contributing/ci-sandbox-smoke.md#dev-container-with-solo-vault-preferred-for-coding-agents)); otherwise see [manual credentials](contributing/ci-sandbox-smoke.md#manual-credentials-without-solo-vault).
 
 When adding or retrofitting SDK endpoints, build sample probe pages per [Sample probe pages](contributing/sample-probe-pages.md). Use **Company** and **Contacts** as references.
 

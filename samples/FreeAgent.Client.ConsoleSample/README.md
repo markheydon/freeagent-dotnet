@@ -239,7 +239,7 @@ dotnet run --project samples/FreeAgent.Client.ConsoleSample -- --run-all --categ
 dotnet run --project samples/FreeAgent.Client.ConsoleSample -- --run-all --category Contacts --category Invoices
 ```
 
-For local credentials and agent setup, use [Local category smoke](../../docs/contributing/ci-sandbox-smoke.md#local-category-smoke) (authoritative env-var checklist).
+For local credentials and agent setup, use [Local category smoke](../../docs/contributing/ci-sandbox-smoke.md#local-category-smoke). In this repository's Dev Container, run category smoke via `sv run` from the repo root (Solo Vault + `az login`); see [Dev Container with Solo Vault](../../docs/contributing/ci-sandbox-smoke.md#dev-container-with-solo-vault-preferred-for-coding-agents).
 
 ### Bootstrap a refresh token (CI setup)
 

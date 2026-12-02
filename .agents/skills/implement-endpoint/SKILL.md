@@ -145,7 +145,13 @@ dotnet build FreeAgent.slnx -warnaserror --configuration Release
 dotnet test FreeAgent.slnx --no-build --configuration Release
 ```
 
-Run local category smoke for the resource when credentials are available (`--run-all --category <Name>`). If they are not, follow [Local category smoke](../../docs/contributing/ci-sandbox-smoke.md#local-category-smoke) with the human; the pull request **Console Sample Smoke** check must pass before merge.
+Run local category smoke for the resource when credentials are available. From the repository root, prefer Solo Vault in the Dev Container:
+
+```bash
+sv run dotnet run --project samples/FreeAgent.Client.ConsoleSample -- --run-all --category <Name>
+```
+
+If Azure CLI is not signed in, ask the human to run `az login` and retry. Without `sv`, use [Local category smoke](../../docs/contributing/ci-sandbox-smoke.md#local-category-smoke) with the human. The pull request **Console Sample Smoke** check must pass before merge.
 
 If `dotnet format --verify-no-changes` fails, run `dotnet format FreeAgent.slnx` and include the result in the same PR.
 

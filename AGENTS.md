@@ -75,7 +75,8 @@ Shared rules:
 ### Live sandbox smoke (agents)
 
 - For SDK or sample changes under `src/`, `samples/`, or `scripts/ci/`, run **local category smoke** before opening a pull request: `--run-all` with the relevant `--category` value(s). See [Local category smoke](docs/contributing/ci-sandbox-smoke.md#local-category-smoke).
-- If sandbox OAuth credentials or a refresh token are not already configured locally, stop and give the human that section. Do not paste secrets into chat, commit them, or treat missing credentials as a pass.
+- In this Dev Container, prefer **Solo Vault** from the repository root: `sv run dotnet run --project samples/FreeAgent.Client.ConsoleSample -- --run-all --category <Name>` (see [`solo-vault.json`](solo-vault.json)). If `az account show` fails or `sv run` cannot reach Key Vault, stop and ask the human to run `az login` (and confirm vault access). Do not ask for OAuth secrets or refresh tokens in chat.
+- Without `sv`, follow the [manual credentials](docs/contributing/ci-sandbox-smoke.md#manual-credentials-without-solo-vault) steps in that doc. Do not paste secrets into chat, commit them, or treat missing credentials as a pass.
 - The pull request **Console Sample Smoke** check is the merge gate. Do not set `FREEAGENT_BATCH_SKIP_SMOKE`, shrink the [`scripts/ci/smoke-category-map.txt`](scripts/ci/smoke-category-map.txt), or edit workflow path filters to avoid smoke for files you changed.
 - When adding a new SDK resource, add matching rows to `scripts/ci/smoke-category-map.txt` in the same change.
 

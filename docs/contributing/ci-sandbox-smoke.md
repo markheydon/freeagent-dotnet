@@ -57,16 +57,41 @@ http://127.0.0.1:8765/callback
 
    Complete OAuth in the browser. On WSL, copy the authorisation URL manually and paste the full redirect URL back into the terminal when prompted.
 
-3. Before opening a pull request, run scoped smoke locally (see [Local category smoke](#local-category-smoke) below). Use the full catalogue only when validating GitHub secrets:
-
-   ```bash
-   export FREEAGENT_REFRESH_TOKEN="<refresh-token-from-step-2>"
-   dotnet run --project samples/FreeAgent.Client.ConsoleSample -- --run-all --category Contacts
-   ```
+3. Before opening a pull request, run scoped smoke locally (see [Local category smoke](#local-category-smoke) below). Use the full catalogue only when validating GitHub secrets.
 
 ## Local category smoke
 
 Use this section when a human or coding agent needs to run live smoke on a laptop or dev container. **Quoted instructions:** follow these steps; do not ask the user to paste secrets into chat.
+
+Leave `FREEAGENT_ENVIRONMENT` unset, or set it to `Sandbox`. The sample defaults to sandbox. `--run-all` refuses production. Do not add `--seed-turpinverse` for an ordinary resource change.
+
+A passing run prints `Passed!` and exits `0`. Failures exit non-zero. Skips alone, with nothing passed, also exit non-zero.
+
+### Dev Container with Solo Vault (preferred for coding agents)
+
+This repository's [Dev Container](../.devcontainer/README.md) installs **Azure CLI** and [**Solo Vault**](https://github.com/markheydon/devcontainer-features) (`sv`). The committed [`solo-vault.json`](../../solo-vault.json) maps sandbox OAuth values to Azure Key Vault secret names for the console sample and Blazor sample configuration keys.
+
+1. From the repository root, check Azure CLI sign-in:
+
+   ```bash
+   az account show
+   ```
+
+   If that fails, stop and ask the human to run `az login` (browser or device code) and to confirm they can read secrets from the vault named in `solo-vault.json`. Do not ask for client IDs, secrets, or refresh tokens in chat.
+
+2. Run only the categories for your change (repeat `--category` for more than one):
+
+   ```bash
+   sv run dotnet run --project samples/FreeAgent.Client.ConsoleSample -- --run-all --category Contacts
+   ```
+
+   `sv` loads `solo-vault.json` from the current working directory and injects `FREEAGENT_CLIENT_ID`, `FREEAGENT_CLIENT_SECRET`, `FREEAGENT_REFRESH_TOKEN`, and related `FreeAgent__*` variables for the child process.
+
+3. If `sv run` fails with an Azure authentication or Key Vault access error after `az login`, ask the human to fix vault permissions or use [manual credentials](#manual-credentials-without-solo-vault) below. Missing credentials are not a pass.
+
+### Manual credentials (without Solo Vault)
+
+Use this path on bare metal, in environments without `sv`, or when you do not have Key Vault access.
 
 1. You need a FreeAgent **sandbox** OAuth app and a sandbox user, not a production login. Register the redirect URI `http://127.0.0.1:8765/callback` on that app.
 2. From `samples/FreeAgent.Client.ConsoleSample`, store the app credentials as user secrets (same user-secrets id as the Blazor sample): `FreeAgent:ClientId` and `FreeAgent:ClientSecret`. Environment variables `FREEAGENT_CLIENT_ID` and `FREEAGENT_CLIENT_SECRET` override those. A dev container rebuild wipes user secrets that live only inside the container, so set them again or keep the secrets store on the host.
@@ -77,19 +102,15 @@ Use this section when a human or coding agent needs to run live smoke on a lapto
    ```
 
    On WSL, open the printed authorisation URL yourself and paste the full redirect URL back into the terminal. Export the printed value as `FREEAGENT_REFRESH_TOKEN` in the shell you use for later runs. Do not commit it.
-4. Leave `FREEAGENT_ENVIRONMENT` unset, or set it to `Sandbox`. The sample defaults to sandbox. `--run-all` refuses production.
-5. From the repository root, run only the categories for your change (repeat `--category` for more than one):
+4. From the repository root, run only the categories for your change (repeat `--category` for more than one):
 
    ```bash
    dotnet run --project samples/FreeAgent.Client.ConsoleSample -- --run-all --category Contacts
    ```
 
-   Do not add `--seed-turpinverse` for an ordinary resource change.
-6. A passing run prints `Passed!` and exits `0`. Failures exit non-zero. Skips alone, with nothing passed, also exit non-zero.
-
 **CI token hand-off:** GitHub Actions stores `FREEAGENT_REFRESH_TOKEN` as a repository secret. The workflow calls [`scripts/ci/refresh-freeagent-access-token.sh`](../../scripts/ci/refresh-freeagent-access-token.sh) to exchange it for a short-lived access token, then starts the console sample with `FREEAGENT_ACCESS_TOKEN` only. Locally there is no separate refresh script: [`AuthBootstrap`](../../samples/FreeAgent.Client.ConsoleSample/AuthBootstrap.cs) performs the exchange when `FREEAGENT_REFRESH_TOKEN` is set. `FREEAGENT_ACCESS_TOKEN` alone works for a short category run but is not renewed if it expires.
 
-**Merge gate:** the scoped **Console Sample Smoke** check on the pull request is authoritative. Local category smoke is the pre-PR check. Coding agents must not treat missing local credentials as a pass; they must give the human these steps and wait, or rely on the pull request check after push.
+**Merge gate:** the scoped **Console Sample Smoke** check on the pull request is authoritative. Local category smoke is the pre-PR check. Coding agents must not treat missing local credentials as a pass. When Solo Vault is available, ask the human to complete `az login` (or vault access) and retry `sv run`; otherwise use the manual steps above and wait, or rely on the pull request check after push.
 
 ## Configure GitHub repository secrets
 
