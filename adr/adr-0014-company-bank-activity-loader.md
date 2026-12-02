@@ -1,6 +1,6 @@
 ---
 title: "ADR-0014: Company Bank Activity Loader"
-status: "Proposed"
+status: "Accepted"
 date: "2026-11-30"
 authors: "Mark Heydon (Project Owner)"
 tags: ["architecture", "decision", "public-api", "developer-experience", "banking"]
@@ -12,7 +12,7 @@ superseded_by: ""
 
 ## Status
 
-**Proposed**
+**Accepted**
 
 ## Context
 
@@ -32,7 +32,7 @@ superseded_by: ""
 
 **DEC-003**: When `BankAccountIds` is omitted, resolve accounts via `BankAccounts.ListAsync` with no `view` (hidden and non-standard accounts included). Callers pass ids to restrict scope.
 
-**DEC-004**: After the transaction walk, populate explanations from nested list payloads only when every nested explanation on every loaded transaction has a complete shape (tracked categorisation fields). Otherwise call `BankTransactionExplanations.ListAsync` once per account. When `View` is set, filter explanation-list rows to `BankTransactionId` values in the loaded transaction set.
+**DEC-004**: After the transaction walk, populate explanations from nested list payloads only when every loaded transaction has zero `unexplained_amount` and every nested explanation has a complete shape (tracked categorisation fields and type-specific links). Otherwise call `BankTransactionExplanations.ListAsync` once per account. When `View` is set, filter explanation-list rows to `BankTransactionId` values in the loaded transaction set.
 
 **DEC-005**: Fail-fast: any failed account or requested section aborts the whole load; no partial `CompanyBankActivity`.
 

@@ -17,6 +17,11 @@ internal static class CompanyBankActivityExplanationPolicy
 
         foreach (var transaction in transactions)
         {
+            if (transaction.UnexplainedAmount is decimal unexplained && unexplained != 0)
+            {
+                return true;
+            }
+
             var nested = transaction.BankTransactionExplanations;
             if (nested is null || nested.Count == 0)
             {
@@ -106,7 +111,12 @@ internal static class CompanyBankActivityExplanationPolicy
 
         return HasTransferLinkWhenRequired(explanation)
             && HasPaidBillWhenRequired(explanation)
-            && HasPaidInvoiceWhenRequired(explanation);
+            && HasPaidInvoiceWhenRequired(explanation)
+            && HasStockItemWhenRequired(explanation)
+            && HasCapitalAssetWhenRequired(explanation)
+            && HasDisposedAssetWhenRequired(explanation)
+            && HasPaidUserWhenRequired(explanation)
+            && HasDirectContactWhenRequired(explanation);
     }
 
     private static bool HasTransferLinkWhenRequired(BankTransactionExplanation explanation)
@@ -132,5 +142,38 @@ internal static class CompanyBankActivityExplanationPolicy
         return explanation.Type is not BankTransactionExplanationType.InvoiceReceipt
             and not BankTransactionExplanationType.CreditNoteRefund
             || explanation.PaidInvoiceId is not null;
+    }
+
+    private static bool HasStockItemWhenRequired(BankTransactionExplanation explanation)
+    {
+        return explanation.Type is not BankTransactionExplanationType.PurchaseOfStock
+            and not BankTransactionExplanationType.SaleOfStock
+            || explanation.StockItemId is not null;
+    }
+
+    private static bool HasCapitalAssetWhenRequired(BankTransactionExplanation explanation)
+    {
+        return explanation.Type is not BankTransactionExplanationType.PurchaseOfCapitalAsset
+            || explanation.CapitalAssetId is not null;
+    }
+
+    private static bool HasDisposedAssetWhenRequired(BankTransactionExplanation explanation)
+    {
+        return explanation.Type is not BankTransactionExplanationType.DisposalOfCapitalAsset
+            || explanation.DisposedAssetId is not null;
+    }
+
+    private static bool HasPaidUserWhenRequired(BankTransactionExplanation explanation)
+    {
+        return explanation.Type is not BankTransactionExplanationType.MoneyPaidToUser
+            and not BankTransactionExplanationType.MoneyReceivedFromUser
+            || explanation.PaidUserId is not null;
+    }
+
+    private static bool HasDirectContactWhenRequired(BankTransactionExplanation explanation)
+    {
+        return explanation.Type is not BankTransactionExplanationType.ReceiptFromInitialDebtor
+            and not BankTransactionExplanationType.PaymentToInitialCreditor
+            || explanation.DirectContactId is not null;
     }
 }
