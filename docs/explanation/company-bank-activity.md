@@ -29,7 +29,7 @@ Spike evidence is recorded on [GitHub issue #234](https://github.com/markheydon/
 | `category`, `type` | Often absent | Often omitted on nested GET | Full row |
 | `paid_bill`, `paid_invoice`, `linked_transfer_explanation` | Often absent | Often omitted | Present when type requires them |
 
-The loader prefers nested explanations from the transaction walk when every nested object includes the full categorisation shape. Otherwise it calls `GET /v2/bank_transaction_explanations?bank_account=` once per account (unpaginated).
+The loader prefers nested explanations from the transaction walk when every loaded statement line has zero `unexplained_amount` and every nested object includes the full categorisation shape (including type-specific links such as transfers, bills, and invoices). Otherwise it calls `GET /v2/bank_transaction_explanations?bank_account=` once per account (unpaginated).
 
 When you filter transactions with `BankTransactionView`, the loader still loads the full explanation list for the account but **filters** explanations to parent transactions that appeared in the transaction walk, because the explanation list has no `view` parameter.
 
