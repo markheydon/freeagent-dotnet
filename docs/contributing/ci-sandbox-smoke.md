@@ -69,7 +69,7 @@ A passing run prints `Passed!` and exits `0`. Failures exit non-zero. Skips alon
 
 ### Dev Container with Solo Vault (preferred for coding agents)
 
-This repository's [Dev Container](../.devcontainer/README.md) installs **Azure CLI** and [**Solo Vault**](https://github.com/markheydon/devcontainer-features) (`sv`). The committed [`solo-vault.json`](../../solo-vault.json) maps sandbox OAuth values to Azure Key Vault secret names for the console sample and Blazor sample configuration keys.
+This repository's [Dev Container](../../.devcontainer/README.md) installs **Azure CLI** and [**Solo Vault**](https://github.com/markheydon/devcontainer-features) (`sv`). The committed [`solo-vault.json`](../../solo-vault.json) maps sandbox OAuth values to Azure Key Vault secret names for the console sample and Blazor sample configuration keys.
 
 1. From the repository root, check Azure CLI sign-in:
 
@@ -139,7 +139,7 @@ Repository administrators can set an Actions **variable** named `FREEAGENT_BATCH
 | Unset or `false` | Normal smoke eligibility rules apply (see below). |
 | `true` | Forces `run_smoke=false` for every trigger, including weekly schedule and `workflow_dispatch`. |
 
-Use this when you need to land a batch of changes without running the live 25-minute console smoke job (for example sandbox rate limits). Set the variable back to `false` or delete it before relying on CI smoke again.
+Use this when you need to land a batch of changes without running live console smoke (for example sandbox rate limits or an emergency docs-only batch). Scoped pull request runs are typically a few minutes; full catalogue and seed runs may approach the 25-minute job timeout. Set the variable back to `false` or delete it before relying on CI smoke again.
 
 ```bash
 gh variable set FREEAGENT_BATCH_SKIP_SMOKE --repo markheydon/freeagent-dotnet --body true
@@ -212,7 +212,7 @@ Common causes:
 
 - Refresh token revoked (disconnect the app in FreeAgent, or security revocation)
 - OAuth client secret rotated without updating GitHub secrets
-- Sandbox rate limits (the job runs after each successful CI on `main` when smoke-eligible, plus weekly via the CI schedule, when secrets exist)
+- Sandbox rate limits (smoke-eligible pushes to `main`, scoped pull request runs, and the weekly Sandbox smoke schedule, when secrets exist)
 
 Re-run bootstrap (`--bootstrap-refresh-token`) and update the three repository secrets.
 

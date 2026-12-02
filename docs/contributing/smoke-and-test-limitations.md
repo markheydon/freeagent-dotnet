@@ -6,7 +6,7 @@ nav_order: 4
 
 # Smoke and test limitations
 
-This page records **what the console `--run-all` smoke harness and unit tests cannot cover today**, and why. Use it when planning follow-up work (Turpinverse seeders, new SDK resources, or manual sandbox setup).
+This page records **what the console smoke harness (`--run-all`, with optional `--category`) and unit tests cannot cover today**, and why. Use it when planning follow-up work (Turpinverse seeders, new SDK resources, or manual sandbox setup).
 
 For how CI smoke runs, see [CI sandbox smoke](ci-sandbox-smoke.md). For which examples are menu-only, see [Console sample README](../../samples/FreeAgent.Client.ConsoleSample/README.md).
 
@@ -16,6 +16,8 @@ For how CI smoke runs, see [CI sandbox smoke](ci-sandbox-smoke.md). For which ex
 |-----------|--------|
 | `MutatesData = true` | Write example. Interactive menu allows writes on **sandbox** only, unless `--allow-production-writes` is set. |
 | `ExcludeFromRunAll = true` | Example is **not** included in `--run-all` (including CI). |
+| `--category` | Limits `--run-all` to one or more console categories (repeatable flag). Used for local pre-PR smoke and scoped pull request runs in GitHub Actions. |
+| [`smoke-category-map.txt`](../../scripts/ci/smoke-category-map.txt) | Maps changed paths under `src/`, `samples/`, and `scripts/ci/` to console categories for pull request scope ([`resolve-smoke-scope.sh`](../../scripts/ci/resolve-smoke-scope.sh)). Unmapped shared paths fall back to full `--run-all`. |
 | `SandboxWriteGuard` | `--run-all`, `--seed-turpinverse`, and `--verify-linked-resources` **refuse non-sandbox** environments. There is no production escape hatch for smoke. |
 
 `--allow-production-writes` applies to the **interactive menu only** and cannot be combined with `--run-all`.
