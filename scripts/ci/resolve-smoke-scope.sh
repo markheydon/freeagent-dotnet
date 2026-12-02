@@ -103,7 +103,6 @@ is_full_scope_path() {
     samples/FreeAgent.Client.BlazorSample/Components/Pages/Home.razor) return 0 ;;
     samples/FreeAgent.Client.BlazorSample/Components/Pages/Error.razor) return 0 ;;
     samples/FreeAgent.Client.BlazorSample/Components/Layout/*) return 0 ;;
-    samples/FreeAgent.Client.BlazorSample/Navigation/*) return 0 ;;
     tests/*) return 0 ;;
     docs/*) return 0 ;;
     .github/*) return 0 ;;
@@ -149,6 +148,11 @@ resolve_from_diff() {
     case "$file" in
       src/*|samples/*|scripts/ci/*) ;;
       *) continue ;;
+    esac
+
+    case "$file" in
+      */README.md) continue ;;
+      samples/FreeAgent.Client.BlazorSample/Navigation/*) continue ;;
     esac
 
     if is_seed_full_path "$file" || { [[ "$file" == "samples/FreeAgent.Client.ConsoleSample/appsettings.json" ]] && canon_ref_changed; }; then

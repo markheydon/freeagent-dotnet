@@ -1,0 +1,181 @@
+@page "/bank-transactions/activity"
+@using FreeAgent.Client.BlazorSample.Services
+@inject TokenStore TokenStore
+@inject OAuthService OAuthService
+@inject ApiDiagnosticsService ApiDiagnostics
+@inject NavigationManager NavigationManager
+
+<PageTitle>Company bank activity - FreeAgent SDK Sample</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.False" Class="sample-page">
+    <EndpointProbeHeader SectionKicker="Bank transactions loader"
+                         Title="Company bank activity"
+                         CallUnderTest="BankTransactionsService.LoadCompanyBankActivityAsync(...)"
+                         Description="Load accounts, statement lines, and explanations for one bank account (or all accounts when no id is set)."
+                         EndpointPath="/v2/bank_accounts, /v2/bank_transactions, /v2/bank_transaction_explanations"
+                         DocsUrl="https://dev.freeagent.com/docs/bank_transactions" />
+
+    @if (!TokenStore.IsConnected)
+    {
+        <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined">
+            Connect to FreeAgent from the <MudLink Href="/">overview</MudLink> first.
+        </MudAlert>
+    }
+    else
+    {
+        <MudPaper Class="workbench-panel" Elevation="0">
+            <MudStack Spacing="3">
+                @if (_error is not null)
+                {
+                    <MudAlert Severity="Severity.Error" ShowCloseIcon="true"
+                              CloseIconClicked="@(() => _error = null)">@_error</MudAlert>
+                    <ApiErrorDiagnostics RawPayload="@_wireApiResponse" />
+                }
+
+                <MudText Typo="Typo.body2" Class="hero-copy">
+                    Restrict to one account in sandbox to limit call volume. Leave bank account ID empty to walk every account.
+                </MudText>
+
+                <MudGrid Spacing="2">
+                    <MudItem xs="12" sm="6" md="4">
+                        <MudNumericField @bind-Value="_bankAccountId"
+                                         Label="Bank account ID (optional)"
+                                         Min="0"
+                                         Variant="Variant.Outlined"
+                                         Margin="Margin.Dense"
+                                         HideSpinButtons="true"
+                                         FullWidth="true" />
+                    </MudItem>
+                    <MudItem xs="12" sm="6" md="4">
+                        <MudSelect T="CompanyBankActivitySections" @bind-Value="_sections"
+                                   Label="Sections"
+                                   Variant="Variant.Outlined"
+                                   Margin="Margin.Dense"
+                                   FullWidth="true">
+                            <MudSelectItem Value="CompanyBankActivitySections.All">All</MudSelectItem>
+                            <MudSelectItem Value="CompanyBankActivitySections.Transactions">Transactions only</MudSelectItem>
+                            <MudSelectItem Value="CompanyBankActivitySections.Explanations">Explanations only</MudSelectItem>
+                            <MudSelectItem Value="CompanyBankActivitySections.Accounts">Accounts only</MudSelectItem>
+                        </MudSelect>
+                    </MudItem>
+                </MudGrid>
+
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Primary"
+                           StartIcon="@Icons.Material.Filled.CloudDownload"
+                           Disabled="_loading"
+                           OnClick="LoadActivityAsync">
+                    @if (_loading)
+                    {
+                        <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
+                        <span>Running…</span>
+                    }
+                    else
+                    {
+                        <span>Load company bank activity</span>
+                    }
+                </MudButton>
+
+                @if (_activity is not null)
+                {
+                    <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Dense="true">
+                        Accounts: @_activity.BankAccounts.Count · Transactions: @_activity.BankTransactions.Count · Explanations: @_activity.BankTransactionExplanations.Count
+                    </MudAlert>
+
+                    @if (_probe is not null && _sampleTransaction is not null)
+                    {
+                        <ModelProbeResults Snapshot="_probe"
+                                         WirePayload="@_wireApiResponse"
+                                         ModelFieldsHeading="Sample bank transaction mapping">
+                            <SummaryContent>
+                                <MudText Typo="Typo.subtitle1">
+                                    First transaction: @_sampleTransaction.ResourceId - @_sampleTransaction.Description
+                                </MudText>
+                            </SummaryContent>
+                        </ModelProbeResults>
+                    }
+                }
+            </MudStack>
+        </MudPaper>
+    }
+</MudContainer>
+
+@code {
+    private CompanyBankActivity? _activity;
+    private BankTransaction? _sampleTransaction;
+    private ModelProbeSnapshot? _probe;
+    private string? _error;
+    private string _wireApiResponse = string.Empty;
+    private bool _loading;
+    private long? _bankAccountId;
+    private CompanyBankActivitySections _sections = CompanyBankActivitySections.All;
+
+    private async Task LoadActivityAsync()
+    {
+        var token = TokenStore.GetToken();
+        if (token is null)
+        {
+            NavigationManager.NavigateTo("/");
+            return;
+        }
+
+        _loading = true;
+        _error = null;
+        _activity = null;
+        _probe = null;
+        _sampleTransaction = null;
+        _wireApiResponse = string.Empty;
+
+        try
+        {
+            using var client = OAuthService.CreateFreeAgentClient(token, TokenStore.ConnectedEnvironment);
+
+            var options = new CompanyBankActivityLoadOptions
+            {
+                Sections = _sections,
+            };
+
+            if (_bankAccountId is > 0)
+            {
+                options = new CompanyBankActivityLoadOptions
+                {
+                    BankAccountIds = [_bankAccountId.Value],
+                    Sections = _sections,
+                };
+            }
+
+            _activity = await client.BankTransactions.LoadCompanyBankActivityAsync(options);
+
+            _sampleTransaction = _activity.BankTransactions.FirstOrDefault();
+            if (_sampleTransaction is not null && _bankAccountId is > 0)
+            {
+                var diagnosticsEndpoint = $"bank_transactions?bank_account=https%3A%2F%2Fapi.{(TokenStore.ConnectedEnvironment == FreeAgentEnvironment.Sandbox ? "sandbox." : string.Empty)}freeagent.com%2Fv2%2Fbank_accounts%2F{_bankAccountId}&page=1&per_page=25";
+                _wireApiResponse = await ApiDiagnostics.FetchRawEndpointPayloadAsync(
+                    token.AccessToken,
+                    TokenStore.ConnectedEnvironment,
+                    diagnosticsEndpoint);
+
+                if (ModelWireDiagnostics.TryGetArrayItem(_wireApiResponse, "bank_transactions", 0, out var wireItem))
+                {
+                    _probe = ModelWireDiagnostics.Build(_sampleTransaction, wireItem);
+                }
+                else
+                {
+                    _probe = ModelWireDiagnostics.Build(_sampleTransaction, _wireApiResponse, envelopeProperty: "bank_transactions");
+                }
+            }
+        }
+        catch (FreeAgentApiException ex)
+        {
+            _error = $"API error: {ex.Message}";
+        }
+        catch (Exception ex)
+        {
+            _error = $"Unexpected error: {ex.Message}";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}

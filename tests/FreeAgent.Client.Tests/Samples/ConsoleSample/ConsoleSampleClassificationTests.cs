@@ -10,7 +10,7 @@ namespace FreeAgent.Client.Tests.Samples.ConsoleSample;
 public class ConsoleSampleClassificationTests
 {
     // Update both constants when adding or removing [ConsoleSample] methods.
-    private const int ExpectedExampleCount = 242;
+    private const int ExpectedExampleCount = 243;
     private const int ExpectedMutatingCount = 125;
 
     [Fact]

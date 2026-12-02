@@ -167,7 +167,7 @@ Smoke scope is resolved in the **Detect smoke-relevant changes** job by [`script
 
 | Scope | When | Console arguments |
 |-------|------|-------------------|
-| `categories` | Eligible **pull request**; every changed path under `src/`, `samples/`, or `scripts/ci/` maps to one or more categories | `--run-all --category …` (repeat per category) |
+| `categories` | Eligible **pull request**; every changed path under `src/`, `samples/`, or `scripts/ci/` that counts for scope maps to one or more categories (`README.md` and Blazor `Navigation/` catalogue-only edits are ignored) | `--run-all --category …` (repeat per category) |
 | `full` | **Push** to `main`, or PR touches shared SDK or sample infrastructure (HTTP client, `SampleData`, unmapped paths) | `--run-all` (no seed) |
 | `seed-full` | **Schedule**, `workflow_dispatch` with *Seed Turpinverse* enabled, or diff touches Turpinverse seeder code / `CanonRef` | `--seed-turpinverse --run-all` |
 

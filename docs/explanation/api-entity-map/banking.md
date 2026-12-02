@@ -115,3 +115,5 @@ From 1 December 2026, bank transaction explanations will return an `attachments`
 ## SDK sequencing note
 
 **Bank accounts**, **Bank feeds**, **Bank transactions**, and **Bank transaction explanations** are implemented (`client.BankAccounts`, `client.BankFeeds`, `client.BankTransactions`, `client.BankTransactionExplanations`). List and statement upload take a bank account id; explanation list requires the same. Nested explanations on bank transaction GET use the fields documented on the bank transactions page. Typed services for [Invoices](sales.md), [Bills](purchases.md), and [Categories](foundations.md) support richer explanation create probes.
+
+For company-wide reads, use `client.BankTransactions.LoadCompanyBankActivityAsync` and the [company bank activity](../company-bank-activity.md) field guide (statement line versus explanation, currencies, and call cost).

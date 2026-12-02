@@ -162,7 +162,7 @@ Examples marked **(mutates)** write to the connected account.
 | Bank accounts | List bank accounts; list standard accounts; get detail; create variants; update and delete (sandbox) |
 | Bank feeds | List bank feeds; get bank feed detail |
 | Bank transaction explanations | List explanations; get by id; **(mutates)** create/delete probes in `--run-all` for category, payment/refund, invoice receipt, bill payment, user payments, and transfer (skip when prerequisites missing); **(mutates)** update explanation and delete; **(mutates, menu-only)** stock, capital-asset, landlord, and opening-balance variants |
-| Bank transactions | List bank transactions; stream all bank transactions via ListAutoPagingAsync; list unexplained transactions; get detail; **(mutates)** upload a statement line and delete; **(mutates)** upload a statement file and delete |
+| Bank transactions | Load company bank activity (one account); list bank transactions; stream all bank transactions via ListAutoPagingAsync; list unexplained transactions; get detail; **(mutates)** upload a statement line and delete; **(mutates)** upload a statement file and delete |
 | Stock items | List stock items; get stock item detail |
 | Price list items | List price list items; **(mutates)** get price list item detail with probe create and delete; **(mutates)** update price list item description; **(mutates)** create probe price list item and delete |
 | Linked resources | **(mutates)** verify linked-resource writes (create, update) - sandbox PUT round-trip checks for issue #134 |

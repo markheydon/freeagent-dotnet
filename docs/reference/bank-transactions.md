@@ -6,15 +6,16 @@ nav_order: 8.45
 
 # Bank transactions
 
-List, get, and delete bank transactions for a bank account, and upload statements as JSON lines or a file.
+List, get, and delete bank transactions for a bank account, upload statements as JSON lines or a file, and load company-wide bank activity across accounts.
 
 | | |
 |---|---|
 | **SDK service** | `client.BankTransactions` (`BankTransactionsService`) |
 | **FreeAgent docs** | [dev.freeagent.com/docs/bank_transactions](https://dev.freeagent.com/docs/bank_transactions) |
-| **Sample app** | `/bank-transactions` (list), `/bank-transactions/detail` (get, delete, uploads) |
+| **Sample app** | `/bank-transactions` (list), `/bank-transactions/detail` (get, delete, uploads), `/bank-transactions/activity` (company bank activity) |
+| **Console sample** | `FreeAgent.Client.ConsoleSample` - category **Bank transactions** |
 
-Pagination patterns: see [Pagination](../how-to/pagination.md). Bank account links: see [Linked resources](../explanation/linked-resources.md). Cluster context: see [Banking entity map](../explanation/api-entity-map/banking.md).
+Pagination patterns: see [Pagination](../how-to/pagination.md). Bank account links: see [Linked resources](../explanation/linked-resources.md). Cluster context: see [Banking entity map](../explanation/api-entity-map/banking.md). Multi-account reads: see [Company bank activity](../explanation/company-bank-activity.md).
 
 Nested `bank_transaction_explanations` on GET use the fields documented on the bank transactions page. Create, update, and delete for explanations are handled by [`client.BankTransactionExplanations`](bank-transaction-explanations.md), not this service.
 
@@ -93,6 +94,38 @@ await foreach (var transaction in client.BankTransactions.ListAutoPagingAsync(ba
 {
     Console.WriteLine($"{transaction.DatedOn} {transaction.Amount} {transaction.Description}");
 }
+```
+
+---
+
+### LoadCompanyBankActivityAsync
+
+```csharp
+Task<CompanyBankActivity> LoadCompanyBankActivityAsync(
+    CompanyBankActivityLoadOptions? options = null,
+    CancellationToken cancellationToken = default)
+```
+
+Orchestrates bank accounts, paginated bank transactions, and bank transaction explanations across one or all company accounts. Returns existing resource types in separate collections. Fails when any requested account or section errors.
+
+| Option | Purpose |
+|--------|---------|
+| `BankAccountIds` | Restrict to specific accounts; omit to load every account (including hidden). |
+| `FromDate`, `ToDate`, `UpdatedSince` | Passed to transaction walks and explanation lists. |
+| `View` | Applied to transactions only; explanations are filtered to loaded transaction ids when set. |
+| `Sections` | `Accounts`, `Transactions`, `Explanations`, or `All` (default). |
+
+**HTTP cost:** one account list (or one GET per id), one paginated `GET /v2/bank_transactions` walk per account when transactions are requested, and usually one unpaginated `GET /v2/bank_transaction_explanations` per account when explanations are requested. See [Company bank activity](../explanation/company-bank-activity.md).
+
+**Sample:**
+
+```csharp
+var activity = await client.BankTransactions.LoadCompanyBankActivityAsync(new CompanyBankActivityLoadOptions
+{
+    BankAccountIds = [bankAccountId],
+    FromDate = new DateOnly(2024, 1, 1),
+    Sections = CompanyBankActivitySections.All,
+});
 ```
 
 ---
@@ -219,3 +252,6 @@ FreeAgent recommends OFX and also accepts QIF and some CSV formats.
 | `BankStatementTransactionType` | Statement `transaction_type` wire values |
 | `UploadBankStatementRequest` | JSON statement upload |
 | `UploadBankStatementFileRequest` | File statement upload |
+| `CompanyBankActivity` | Aggregated accounts, transactions, and explanations from `LoadCompanyBankActivityAsync` |
+| `CompanyBankActivityLoadOptions` | Filters, account scope, and section flags for the loader |
+| `CompanyBankActivitySections` | Selects which collections to populate (`Accounts`, `Transactions`, `Explanations`, `All`) |
