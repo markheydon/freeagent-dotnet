@@ -11,6 +11,11 @@ on:
     # Weekly sandbox smoke on Monday 06:00 UTC (paired with ci.yml schedule)
     - cron: "0 6 * * 1"
   workflow_dispatch:
+    inputs:
+      seed_turpinverse:
+        description: Seed Turpinverse canon before --run-all
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -51,6 +56,8 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       run_smoke: ${{ steps.decide.outputs.run_smoke }}
+      smoke_scope: ${{ steps.scope.outputs.smoke_scope }}
+      smoke_categories: ${{ steps.scope.outputs.smoke_categories }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -100,6 +107,30 @@ jobs:
             echo "run_smoke=false" >> "$GITHUB_OUTPUT"
             echo "Sandbox smoke skipped - no changes under src/, samples/, or scripts/ci/."
           fi
+
+      - name: Resolve smoke scope
+        id: scope
+        if: steps.decide.outputs.run_smoke == 'true'
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          BASE=""
+          HEAD="${{ github.sha }}"
+          DISPATCH_SEED="${{ inputs.seed_turpinverse }}"
+          case "$EVENT" in
+            pull_request)
+              BASE="${{ github.event.pull_request.base.sha }}"
+              HEAD="${{ github.event.pull_request.head.sha }}"
+              ;;
+            push)
+              BASE="${{ github.event.before }}"
+              ;;
+          esac
+          bash scripts/ci/resolve-smoke-scope.sh \
+            --event "$EVENT" \
+            --base "$BASE" \
+            --head "$HEAD" \
+            --dispatch-seed "${DISPATCH_SEED:-false}"
 
   build-console-smoke:
     name: Build console smoke
@@ -159,6 +190,11 @@ jobs:
             exit 0
           fi
 
+          if [[ "$EVENT" == "pull_request" ]]; then
+            echo "mode=required" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
           case "$EVENT" in
             push|schedule|workflow_dispatch)
               if [[ "$REF" == "refs/heads/main" ]]; then
@@ -208,9 +244,27 @@ jobs:
           FREEAGENT_CLIENT_ID: ${{ secrets.FREEAGENT_CLIENT_ID }}
           FREEAGENT_CLIENT_SECRET: ${{ secrets.FREEAGENT_CLIENT_SECRET }}
           FREEAGENT_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+          SMOKE_SCOPE: ${{ needs.changes.outputs.smoke_scope }}
+          SMOKE_CATEGORIES: ${{ needs.changes.outputs.smoke_categories }}
         run: |
           set -o pipefail
-          dotnet console-smoke/FreeAgent.Client.ConsoleSample.dll -- --seed-turpinverse --run-all 2>&1 | tee console-smoke.log
+          echo "Smoke scope: ${SMOKE_SCOPE}"
+          if [[ -n "$SMOKE_CATEGORIES" ]]; then
+            echo "Smoke categories: ${SMOKE_CATEGORIES//|/, }"
+          fi
+          SMOKE_CMD=(--run-all)
+          if [[ "$SMOKE_SCOPE" == "seed-full" ]]; then
+            SMOKE_CMD=(--seed-turpinverse --run-all)
+          elif [[ "$SMOKE_SCOPE" == "categories" && -n "$SMOKE_CATEGORIES" ]]; then
+            SMOKE_CMD=(--run-all)
+            IFS='|' read -ra CAT_LIST <<< "$SMOKE_CATEGORIES"
+            for cat in "${CAT_LIST[@]}"; do
+              if [[ -n "$cat" ]]; then
+                SMOKE_CMD+=(--category "$cat")
+              fi
+            done
+          fi
+          dotnet console-smoke/FreeAgent.Client.ConsoleSample.dll -- "${SMOKE_CMD[@]}" 2>&1 | tee console-smoke.log
           exit "${PIPESTATUS[0]}"
 
       - name: Console smoke job summary

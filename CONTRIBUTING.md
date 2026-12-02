@@ -25,7 +25,7 @@ For setup and usage questions, please use [GitHub Discussions](https://github.co
 
 See **[docs/contributing-setup.md](docs/contributing-setup.md)** for SDK installation, verifying `dotnet --list-sdks`, and building `FreeAgent.slnx`.
 
-For live sandbox smoke in GitHub Actions, see **[docs/contributing/ci-sandbox-smoke.md](docs/contributing/ci-sandbox-smoke.md)**. The console sample `--run-all` smoke performs live writes in sandbox only.
+For live sandbox smoke in GitHub Actions, see **[docs/contributing/ci-sandbox-smoke.md](docs/contributing/ci-sandbox-smoke.md)**. Eligible pull requests run scoped console smoke (`--run-all` with `--category` for touched resources); pushes to `main` run the full catalogue. The harness performs live writes in sandbox only. Before opening a pull request that changes `src/`, `samples/`, or `scripts/ci/`, run matching [local category smoke](docs/contributing/ci-sandbox-smoke.md#local-category-smoke) when credentials are available.
 
 Requirements:
 
@@ -85,7 +85,7 @@ CI also runs [`scripts/verify-no-em-dash.sh`](scripts/verify-no-em-dash.sh) on p
 
 Both sample apps are living references of what the SDK implements today (see [AGENTS.md](AGENTS.md)).
 
-If you add, remove, or rename SDK endpoints under `src/FreeAgent.Client/Services/`, update **both** `samples/FreeAgent.Client.BlazorSample` and `samples/FreeAgent.Client.ConsoleSample` in the same PR. For Blazor, follow [`docs/contributing/sample-probe-pages.md`](docs/contributing/sample-probe-pages.md) (see Company, Contacts, and Categories as references). For the console app, add or update the matching `*Samples.cs` provider and the catalogue in [`samples/FreeAgent.Client.ConsoleSample/README.md`](samples/FreeAgent.Client.ConsoleSample/README.md).
+If you add, remove, or rename SDK endpoints under `src/FreeAgent.Client/Services/`, update **both** `samples/FreeAgent.Client.BlazorSample` and `samples/FreeAgent.Client.ConsoleSample` in the same PR. For Blazor, follow [`docs/contributing/sample-probe-pages.md`](docs/contributing/sample-probe-pages.md) (see Company, Contacts, and Categories as references). For the console app, add or update the matching `*Samples.cs` provider and the catalogue in [`samples/FreeAgent.Client.ConsoleSample/README.md`](samples/FreeAgent.Client.ConsoleSample/README.md). Add matching rows to [`scripts/ci/smoke-category-map.txt`](scripts/ci/smoke-category-map.txt) so CI runs the same category on the pull request.
 
 ## Testing Guidance
 

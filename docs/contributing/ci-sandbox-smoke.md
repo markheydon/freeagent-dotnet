@@ -9,7 +9,7 @@ nav_order: 3
 The [Sandbox smoke workflow](https://github.com/markheydon/freeagent-dotnet/actions/workflows/sandbox-smoke.yml) runs on pull requests targeting `main`, pushes to `main`, and a weekly schedule. It includes:
 
 - **File-based app smoke** - [`samples/FileBasedQuickStart/CompanyDeserializeSmoke.cs`](../../samples/FileBasedQuickStart/CompanyDeserializeSmoke.cs) (trim-safe JSON fixture deserialise; no sandbox credentials required).
-- **Console Sample Smoke** - `samples/FreeAgent.Client.ConsoleSample` with `--seed-turpinverse --run-all` against the FreeAgent **sandbox** API when path rules and secrets allow. This is a **live SDK integration harness** (weekly schedule and eligible PRs on `main`): it proves endpoints with probe lifecycles and explicit skips, not that the account matches seed-only canon.
+- **Console Sample Smoke** - `samples/FreeAgent.Client.ConsoleSample` against the FreeAgent **sandbox** API when path rules and secrets allow. Scope is **tiered**: eligible pull requests run only the console categories touched by the diff; pushes to `main` run the full `--run-all` catalogue without reseeding; the weekly schedule (and Turpinverse seeder changes) run `--seed-turpinverse --run-all`. This is a **live SDK integration harness**: it proves endpoints with probe lifecycles and explicit skips, not that the account matches seed-only canon.
 
 The [CI workflow](https://github.com/markheydon/freeagent-dotnet/actions/workflows/ci.yml) is limited to formatting, unit tests, and the documentation site build (mocked HTTP in tests only).
 
@@ -57,12 +57,60 @@ http://127.0.0.1:8765/callback
 
    Complete OAuth in the browser. On WSL, copy the authorisation URL manually and paste the full redirect URL back into the terminal when prompted.
 
-3. Verify locally before configuring GitHub:
+3. Before opening a pull request, run scoped smoke locally (see [Local category smoke](#local-category-smoke) below). Use the full catalogue only when validating GitHub secrets.
+
+## Local category smoke
+
+Use this section when a human or coding agent needs to run live smoke on a laptop or dev container. **Quoted instructions:** follow these steps; do not ask the user to paste secrets into chat.
+
+Leave `FREEAGENT_ENVIRONMENT` unset, or set it to `Sandbox`. The sample defaults to sandbox. `--run-all` refuses production. Do not add `--seed-turpinverse` for an ordinary resource change.
+
+A passing run prints `Passed!` and exits `0`. Failures exit non-zero. Skips alone, with nothing passed, also exit non-zero.
+
+### Dev Container with Solo Vault (preferred for coding agents)
+
+This repository's [Dev Container](../../.devcontainer/README.md) installs **Azure CLI** and [**Solo Vault**](https://github.com/markheydon/devcontainer-features) (`sv`). The committed [`solo-vault.json`](../../solo-vault.json) maps sandbox OAuth values to Azure Key Vault secret names for the console sample and Blazor sample configuration keys.
+
+1. From the repository root, check Azure CLI sign-in:
 
    ```bash
-   export FREEAGENT_REFRESH_TOKEN="<refresh-token-from-step-2>"
-   dotnet run -- --seed-turpinverse --run-all
+   az account show
    ```
+
+   If that fails, stop and ask the human to run `az login` (browser or device code) and to confirm they can read secrets from the vault named in `solo-vault.json`. Do not ask for client IDs, secrets, or refresh tokens in chat.
+
+2. Run only the categories for your change (repeat `--category` for more than one):
+
+   ```bash
+   sv run dotnet run --project samples/FreeAgent.Client.ConsoleSample -- --run-all --category Contacts
+   ```
+
+   `sv` loads `solo-vault.json` from the current working directory and injects `FREEAGENT_CLIENT_ID`, `FREEAGENT_CLIENT_SECRET`, `FREEAGENT_REFRESH_TOKEN`, and related `FreeAgent__*` variables for the child process.
+
+3. If `sv run` fails with an Azure authentication or Key Vault access error after `az login`, ask the human to fix vault permissions or use [manual credentials](#manual-credentials-without-solo-vault) below. Missing credentials are not a pass.
+
+### Manual credentials (without Solo Vault)
+
+Use this path on bare metal, in environments without `sv`, or when you do not have Key Vault access.
+
+1. You need a FreeAgent **sandbox** OAuth app and a sandbox user, not a production login. Register the redirect URI `http://127.0.0.1:8765/callback` on that app.
+2. From `samples/FreeAgent.Client.ConsoleSample`, store the app credentials as user secrets (same user-secrets id as the Blazor sample): `FreeAgent:ClientId` and `FreeAgent:ClientSecret`. Environment variables `FREEAGENT_CLIENT_ID` and `FREEAGENT_CLIENT_SECRET` override those. A dev container rebuild wipes user secrets that live only inside the container, so set them again or keep the secrets store on the host.
+3. Obtain a refresh token once:
+
+   ```bash
+   dotnet run --project samples/FreeAgent.Client.ConsoleSample -- --bootstrap-refresh-token
+   ```
+
+   On WSL, open the printed authorisation URL yourself and paste the full redirect URL back into the terminal. Export the printed value as `FREEAGENT_REFRESH_TOKEN` in the shell you use for later runs. Do not commit it.
+4. From the repository root, run only the categories for your change (repeat `--category` for more than one):
+
+   ```bash
+   dotnet run --project samples/FreeAgent.Client.ConsoleSample -- --run-all --category Contacts
+   ```
+
+**CI token hand-off:** GitHub Actions stores `FREEAGENT_REFRESH_TOKEN` as a repository secret. The workflow calls [`scripts/ci/refresh-freeagent-access-token.sh`](../../scripts/ci/refresh-freeagent-access-token.sh) to exchange it for a short-lived access token, then starts the console sample with `FREEAGENT_ACCESS_TOKEN` only. Locally there is no separate refresh script: [`AuthBootstrap`](../../samples/FreeAgent.Client.ConsoleSample/AuthBootstrap.cs) performs the exchange when `FREEAGENT_REFRESH_TOKEN` is set. `FREEAGENT_ACCESS_TOKEN` alone works for a short category run but is not renewed if it expires.
+
+**Merge gate:** the scoped **Console Sample Smoke** check on the pull request is authoritative. Local category smoke is the pre-PR check. Coding agents must not treat missing local credentials as a pass. When Solo Vault is available, ask the human to complete `az login` (or vault access) and retry `sv run`; otherwise use the manual steps above and wait, or rely on the pull request check after push.
 
 ## Configure GitHub repository secrets
 
@@ -91,7 +139,7 @@ Repository administrators can set an Actions **variable** named `FREEAGENT_BATCH
 | Unset or `false` | Normal smoke eligibility rules apply (see below). |
 | `true` | Forces `run_smoke=false` for every trigger, including weekly schedule and `workflow_dispatch`. |
 
-Use this when you need to land a batch of changes without running the live 25-minute console smoke job (for example sandbox rate limits). Set the variable back to `false` or delete it before relying on CI smoke again.
+Use this when you need to land a batch of changes without running live console smoke (for example sandbox rate limits or an emergency docs-only batch). Scoped pull request runs are typically a few minutes; full catalogue and seed runs may approach the 25-minute job timeout. Set the variable back to `false` or delete it before relying on CI smoke again.
 
 ```bash
 gh variable set FREEAGENT_BATCH_SKIP_SMOKE --repo markheydon/freeagent-dotnet --body true
@@ -115,12 +163,20 @@ The **Console Sample Smoke** job is omitted unless the run is smoke-eligible. El
 | Pull request opened by **Dependabot** | **Not** eligible - unit tests still run; live API smoke is deferred to the next successful CI on `main` |
 | **workflow_dispatch** on Sandbox smoke | Always eligible (manual) |
 
-When the job runs, credentials behave as before:
+Smoke scope is resolved in the **Detect smoke-relevant changes** job by [`scripts/ci/resolve-smoke-scope.sh`](../../scripts/ci/resolve-smoke-scope.sh) and [`scripts/ci/smoke-category-map.txt`](../../scripts/ci/smoke-category-map.txt). Add a map row when you introduce a new SDK resource (same change as the console sample category).
+
+| Scope | When | Console arguments |
+|-------|------|-------------------|
+| `categories` | Eligible **pull request**; every changed path under `src/`, `samples/`, or `scripts/ci/` maps to one or more categories | `--run-all --category …` (repeat per category) |
+| `full` | **Push** to `main`, or PR touches shared SDK or sample infrastructure (HTTP client, `SampleData`, unmapped paths) | `--run-all` (no seed) |
+| `seed-full` | **Schedule**, `workflow_dispatch` with *Seed Turpinverse* enabled, or diff touches Turpinverse seeder code / `CanonRef` | `--seed-turpinverse --run-all` |
+
+When the job runs, credentials behave as follows:
 
 | Trigger | Secrets configured? | Result |
 |---------|---------------------|--------|
-| **Pull request** to `main` (eligible) | No | Console smoke **skipped** (PR stays unblocked without secrets) |
-| **Pull request** to `main` (eligible) | Yes | Console smoke **runs** |
+| **Pull request** to `main` (eligible) | No | Workflow **fails** (credentials required) |
+| **Pull request** to `main` (eligible) | Yes | Console smoke **runs** (scoped) |
 | **Push** to `main` (eligible) | No | Workflow **fails** (credentials required when smoke would run) |
 | **Push** to `main` (eligible) | Yes | Console smoke **runs** |
 | **Push** to `main` (not eligible) | Any | Console smoke job **skipped** |
@@ -129,11 +185,12 @@ When the job runs, credentials behave as before:
 | Manual **workflow_dispatch** on `main` | No | Workflow **fails** when smoke is eligible |
 | Manual **workflow_dispatch** on `main` | Yes | Smoke **runs** when eligible |
 
-Before `--run-all`, the job:
+Before the console sample runs, the job:
 
-1. Refreshes the access token via [`scripts/ci/refresh-freeagent-access-token.sh`](../../scripts/ci/refresh-freeagent-access-token.sh)
-2. Registers the access token with GitHub Actions log masking (`::add-mask::`) before passing it to the smoke step - repository secrets are masked automatically, but step outputs are not
-3. Seeds Turpinverse canon data with `--seed-turpinverse`, then runs the console sample smoke suite with `--run-all` using the fresh access token
+1. Resolves smoke scope from the diff (or fixed scope for schedule / manual dispatch)
+2. Refreshes the access token via [`scripts/ci/refresh-freeagent-access-token.sh`](../../scripts/ci/refresh-freeagent-access-token.sh)
+3. Registers the access token with GitHub Actions log masking (`::add-mask::`) before passing it to the smoke step - repository secrets are masked automatically, but step outputs are not
+4. Runs the console sample with the resolved arguments (`--run-all`, optional repeated `--category`, optional `--seed-turpinverse`) using the fresh access token
 
 Seeding upserts contacts, projects, tasks, sales documents, notes, and timeslips by stable keys. It is idempotent but does not remove stale sandbox records - delete unwanted probe data manually when refreshing a CI sandbox.
 
@@ -147,7 +204,7 @@ If FreeAgent returns a new refresh token during that exchange, update the `FREEA
 
 ## Console smoke log artefact
 
-When the **Console Sample Smoke** job fails, the workflow writes the full console output to `console-smoke.log`, appends the last lines to the job **Summary**, and uploads the log as a workflow artefact named `console-smoke-log-<sha>`. Use the artefact for category totals and `✗` failure lines without re-running the 25-minute job locally.
+When the **Console Sample Smoke** job fails, the workflow writes the full console output to `console-smoke.log`, appends the last lines to the job **Summary**, and uploads the log as a workflow artefact named `console-smoke-log-<sha>`. Use the artefact for category totals and `✗` failure lines without re-running smoke locally. Scoped pull request runs are typically a few minutes; full catalogue and seed runs may approach the 25-minute job timeout.
 
 ## When smoke breaks
 
@@ -155,7 +212,7 @@ Common causes:
 
 - Refresh token revoked (disconnect the app in FreeAgent, or security revocation)
 - OAuth client secret rotated without updating GitHub secrets
-- Sandbox rate limits (the job runs after each successful CI on `main` when smoke-eligible, plus weekly via the CI schedule, when secrets exist)
+- Sandbox rate limits (smoke-eligible pushes to `main`, scoped pull request runs, and the weekly Sandbox smoke schedule, when secrets exist)
 
 Re-run bootstrap (`--bootstrap-refresh-token`) and update the three repository secrets.
 

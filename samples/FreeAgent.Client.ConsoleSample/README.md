@@ -222,7 +222,7 @@ Use the same non-interactive token setup as `--run-all` (`FREEAGENT_REFRESH_TOKE
 
 Use `--run-all` to execute every registered example without the interactive menu. Output follows a `dotnet test`-style report with pass, fail, and skip counts.
 
-In GitHub Actions this batch is the **live SDK integration harness** (with optional `--seed-turpinverse` first). It is not a test that the sandbox account matches Turpinverse canon only: the CI account is shared, seeding upserts by stable keys, and examples use probe data or skip when prerequisites are missing. See [Smoke and test limitations](../../docs/contributing/smoke-and-test-limitations.md#shared-sandbox-and-the-integration-harness).
+In GitHub Actions this batch is the **live SDK integration harness**. Eligible pull requests run only the categories touched by the diff; pushes to `main` run the full catalogue; the weekly schedule (and Turpinverse seeder changes) run with `--seed-turpinverse` first. It is not a test that the sandbox account matches Turpinverse canon only: the CI account is shared, seeding upserts by stable keys, and examples use probe data or skip when prerequisites are missing. See [Smoke and test limitations](../../docs/contributing/smoke-and-test-limitations.md#shared-sandbox-and-the-integration-harness).
 
 **`--run-all` performs live writes** (create, update, delete) against the connected sandbox account. It refuses to run when `FREEAGENT_ENVIRONMENT` is not `Sandbox`. There is no production escape hatch for smoke runs.
 
@@ -232,11 +232,14 @@ In GitHub Actions this batch is the **live SDK integration harness** (with optio
 dotnet run --project samples/FreeAgent.Client.ConsoleSample -- --run-all
 ```
 
-Filter to one category:
+Filter to one or more categories (repeat `--category`):
 
 ```bash
 dotnet run --project samples/FreeAgent.Client.ConsoleSample -- --run-all --category Contacts
+dotnet run --project samples/FreeAgent.Client.ConsoleSample -- --run-all --category Contacts --category Invoices
 ```
+
+For local credentials and agent setup, use [Local category smoke](../../docs/contributing/ci-sandbox-smoke.md#local-category-smoke). In this repository's Dev Container, run category smoke via `sv run` from the repo root (Solo Vault + `az login`); see [Dev Container with Solo Vault](../../docs/contributing/ci-sandbox-smoke.md#dev-container-with-solo-vault-preferred-for-coding-agents).
 
 ### Bootstrap a refresh token (CI setup)
 
@@ -272,13 +275,13 @@ Examples marked `ExcludeFromRunAll` (such as **Stream all contacts**) appear in 
 
 ### CI integration
 
-The repository **Sandbox smoke** workflow runs `--seed-turpinverse --run-all` when `FREEAGENT_REFRESH_TOKEN` is configured. Failed runs upload `console-smoke.log` as an artefact (see [CI sandbox smoke](../../docs/contributing/ci-sandbox-smoke.md#console-smoke-log-artefact)). Configure these GitHub secrets:
+The repository **Sandbox smoke** workflow runs scoped or full console smoke when `FREEAGENT_REFRESH_TOKEN` is configured (see [CI sandbox smoke](../../docs/contributing/ci-sandbox-smoke.md)). Failed runs upload `console-smoke.log` as an artefact (see [Console smoke log artefact](../../docs/contributing/ci-sandbox-smoke.md#console-smoke-log-artefact)). Configure these GitHub secrets:
 
 - `FREEAGENT_CLIENT_ID`
 - `FREEAGENT_CLIENT_SECRET`
 - `FREEAGENT_REFRESH_TOKEN`
 
-On pull requests, smoke is **skipped** when secrets are absent so forks and draft work stay unblocked. On `main` (and on the weekly schedule), smoke is **required** and fails when secrets are missing or the refresh token is invalid. The workflow refreshes the access token before each run.
+On same-repo pull requests, eligible smoke is **required** and fails when secrets are absent. On `main` (and on the weekly schedule), smoke is **required** and fails when secrets are missing or the refresh token is invalid. Fork pull requests do not run live smoke. The workflow refreshes the access token before each run.
 
 ---
 
