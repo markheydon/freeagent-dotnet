@@ -71,6 +71,12 @@ Resources that support auto-pagination today. Parameter order matches the SDK me
 | `Timeslips` | Yes | `DateTimeOffset?` | `fromDate`, `toDate`, **`nested`**, `userId` / `projectTaskId` / `projectId` |
 | `BankTransactions` | Yes | `DateTimeOffset?` | **`bankAccountId`** (required scope), `view`, `fromDate`, `toDate`, `lastUploaded` |
 
+## Company-wide bank activity
+
+Statement and explanation lists require a bank account on the wire. To ingest changes across several accounts (or the whole company) without manual fan-out, use `client.BankTransactions.LoadCompanyBankActivityAsync` with `CompanyBankActivityLoadOptions`. Pass `UpdatedSince`, `FromDate`, and `ToDate` on the options object; they flow to transaction walks and explanation lists.
+
+Restrict scope with `BankAccountIds` when you do not need hidden accounts. Use `CompanyBankActivitySections` to skip the explanation HTTP pass when you only need statement lines. `updated_since` does not signal deletes - plan tombstones or full reconciliation accordingly. See [Company bank activity](../explanation/company-bank-activity.md) and [`LoadCompanyBankActivityAsync`](../reference/bank-transactions.md#loadcompanybankactivityasync).
+
 `client.Users.ListAsync` returns all users for a view in one response (not paginated). Use `UserView.ActiveStaff` for the `active_staff` wire filter - there is no separate `UserView.Active` member.
 
 ### Billing rates and other derived fields
@@ -96,5 +102,6 @@ Do not coerce nulls to defaults in the SDK - that would hide wire semantics.
 ## See also
 
 - [Pagination](pagination.md)
+- [Company bank activity](../explanation/company-bank-activity.md) - multi-account ingest and explanation field sources
 - [Linked resources](../explanation/linked-resources.md) - `ResourceId`, `Url`, and reference types for tests and webhooks
 - [API coverage](../reference/) - per-resource list filters and models

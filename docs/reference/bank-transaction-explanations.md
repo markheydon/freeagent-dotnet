@@ -14,7 +14,7 @@ List, get, create, update, and delete explanations that categorise bank movement
 | **FreeAgent docs** | [dev.freeagent.com/docs/bank_transaction_explanations](https://dev.freeagent.com/docs/bank_transaction_explanations) |
 | **Console sample** | `FreeAgent.Client.ConsoleSample` - category **Bank transaction explanations** |
 
-Bank account and transaction links: see [Linked resources](../explanation/linked-resources.md). Cluster context: see [Banking entity map](../explanation/api-entity-map/banking.md). Nested explanations on bank transaction GET: see [Bank transactions](bank-transactions.md).
+Bank account and transaction links: see [Linked resources](../explanation/linked-resources.md). Cluster context: see [Banking entity map](../explanation/api-entity-map/banking.md). Nested explanations on bank transaction GET: see [Bank transactions](bank-transactions.md). For multi-account list orchestration with transactions, see [Company bank activity](../explanation/company-bank-activity.md) and [`LoadCompanyBankActivityAsync`](bank-transactions.md#loadcompanybankactivityasync).
 
 FreeAgent exposes many create shapes on one `POST` route. The SDK maps each documented operation to a dedicated `Create*Async` method and request type.
 

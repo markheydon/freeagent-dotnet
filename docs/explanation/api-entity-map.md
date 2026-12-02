@@ -75,7 +75,7 @@ Layers describe **dependency pressure**, not a mandatory backlog. A resource in 
 | **2 - Done** | Projects, Tasks, Timeslips, Notes | Client work structure: projects require `contact`; tasks require `project`; timeslips require `task`, `project`, and `user`; notes hang off contacts or projects |
 | **3 - Done** | Invoices, Estimates, Recurring invoices, Credit notes, Credit note reconciliations, Stock items, Price list items | Invoices require only `contact` on create; `project`, `bank_account`, and item `category` URIs are optional. Stock items are catalogue list/get reads; price list items are full CRUD catalogue entries used on sales lines |
 | **4 - Done** | Bills, Expenses, Hire purchases, Attachments | Bills require `contact`; expenses require `user` and `category`. Hire purchases are read-only and created via Bills. Attachments are fetched by identifier |
-| **5 - Done** | Bank accounts, Bank transactions, Bank transaction explanations, Bank feeds | Explanations link back to invoices, bills, contacts, projects, users, and stock |
+| **5 - Done** | Bank accounts, Bank transactions, Bank transaction explanations, Bank feeds | Explanations link back to invoices, bills, contacts, projects, users, and stock. Company-wide reads use [`LoadCompanyBankActivityAsync`](../reference/bank-transactions.md#loadcompanybankactivityasync) - see [Company bank activity](company-bank-activity.md) |
 | **6 - Done** | Capital assets, Capital asset types, Journal sets, Properties, Payroll, Payroll profiles | Properties are landlord-only; capital assets map from expenses and bank explanations |
 | **7 - Done** | P&amp;L, Balance sheet, Trial balance, Cashflow, Transactions, VAT returns, Corporation tax returns, Income tax returns, Self assessment returns, Final accounts reports, Sales tax periods, EC VAT MOSS | Mostly date-bounded reads with few URI dependencies |
 
@@ -87,6 +87,7 @@ When you add or retrofit an SDK endpoint, check the relevant cluster page and up
 
 ## Related documentation
 
+- [Company bank activity](company-bank-activity.md) - statement lines, explanations, currencies, and loader HTTP cost
 - [API coverage](../reference/api-coverage.md) - implemented SDK resources
 - [Implementing endpoints](../../plan/IMPLEMENTING_ENDPOINTS.md) - contributor checklist
 - [FreeAgent API documentation](https://dev.freeagent.com/docs) - authoritative contract
