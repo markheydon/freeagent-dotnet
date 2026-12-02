@@ -17,9 +17,11 @@ samples/FreeAgent.Client.BlazorSample/Components/Pages/CreditNoteReconciliation|
 samples/FreeAgent.Client.BlazorSample/Components/Pages/CreditNoteReconciliations|Credit note reconciliations
 src/FreeAgent.Client/Services/BankTransactions/|Bank transactions
 src/FreeAgent.Client/Models/BankTransactions/|Bank transactions
+src/FreeAgent.Client/CompanyBankActivity|Bank transactions
 samples/FreeAgent.Client.ConsoleSample/Samples/BankTransactionSamples.cs|Bank transactions
 samples/FreeAgent.Client.BlazorSample/Components/Pages/BankTransaction|Bank transactions
 samples/FreeAgent.Client.BlazorSample/Components/Pages/BankTransactions|Bank transactions
+samples/FreeAgent.Client.BlazorSample/Components/Pages/BankTransactionsActivity|Bank transactions
 src/FreeAgent.Client/Services/CorporationTaxReturns/|Corporation tax returns
 src/FreeAgent.Client/Models/CorporationTaxReturns/|Corporation tax returns
 samples/FreeAgent.Client.ConsoleSample/Samples/CorporationTaxReturnsSamples.cs|Corporation tax returns
