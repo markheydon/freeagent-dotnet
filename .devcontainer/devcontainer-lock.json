@@ -21,9 +21,9 @@
       "integrity": "sha256:13cc35114ffce44250896ef60baed7c70bc7ce18c7365105d5f70b5f76500042"
     },
     "ghcr.io/markheydon/devcontainer-features/solo-vault:1": {
-      "version": "1.0.0",
-      "resolved": "ghcr.io/markheydon/devcontainer-features/solo-vault@sha256:fbf3b11d8bcfab44a8d54b97f3754eac32b5d15972da01fa9b9d90fcac158279",
-      "integrity": "sha256:fbf3b11d8bcfab44a8d54b97f3754eac32b5d15972da01fa9b9d90fcac158279"
+      "version": "1.0.1",
+      "resolved": "ghcr.io/markheydon/devcontainer-features/solo-vault@sha256:cc5c6b57500aa506771ebce1921488a90349a767ec406fbbc2da080f1fe83f64",
+      "integrity": "sha256:cc5c6b57500aa506771ebce1921488a90349a767ec406fbbc2da080f1fe83f64"
     },
     "ghcr.io/stu-bell/devcontainer-features/cursor-cli:0": {
       "version": "0.1.0",
